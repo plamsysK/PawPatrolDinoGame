@@ -42,6 +42,9 @@ Game.config = {
   JUMP_BUFFER: 0.1,      // a jump pressed this early before landing still counts (s)
   GLIDE_FALL_SPEED: 90,  // Skye's max falling speed while gliding (px/s)
   LAVA_COOL_TIME: 6,     // seconds cooled lava stays solid stone
+  WRECK_CHARGE_TIME: 0.6, // Rubble: seconds to hold X for a full charge
+  WRECK_ROLL_SPEED: 620,  // Rubble: speed of the rolling wrecking ball (px/s)
+  WRECK_ROLL_TIME: 0.7,   // Rubble: how long the ball rolls (s)
 
   // Length of the fade between screens (seconds).
   FADE_TIME: 0.3,

@@ -110,14 +110,15 @@ Game.screens.game = (function () {
     Game.draw.text(ctx, hero.name, 74, 20, { size: 16, outlineWidth: 2 });
     Game.draw.text(ctx, world.level.name, 74, 44, { size: 8, color: C.COLORS.yellow });
 
-    // Ability name and a bar that fills up while it recharges
+    // Ability name and a bar: recharge time, or charge level while Rubble charges
     const bx = C.WIDTH - 262;
     Game.draw.panel(ctx, bx, 10, 250, 56, 'rgba(0,0,0,0.45)', hero.color, 3, 8);
     Game.draw.text(ctx, 'X: ' + hero.ability.name, bx + 12, 20, { size: 8, color: C.COLORS.yellow });
-    const ready = hero.ability.cooldown > 0 ? 1 - p.cooldown / hero.ability.cooldown : 1;
+    const bar = p.abilityBar();
+    const ready = bar.value;
     ctx.fillStyle = '#222';
     ctx.fillRect(bx + 12, 38, 226, 14);
-    ctx.fillStyle = ready >= 1 ? '#7ad957' : '#ffb300';
+    ctx.fillStyle = bar.charging ? (ready >= 1 ? '#ffd23f' : '#ff9b3d') : (ready >= 1 ? '#7ad957' : '#ffb300');
     ctx.fillRect(bx + 12, 38, 226 * ready, 14);
     ctx.strokeStyle = '#fff';
     ctx.lineWidth = 2;

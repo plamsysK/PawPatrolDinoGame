@@ -11,11 +11,13 @@
   Speed and jump height come from the hero's stats (characters.js).
 
   Abilities (X):
-   water  - Marshall sprays water drops that cool lava
-   net    - Chase throws a net
-   shovel - Rubble swings his shovel and breaks cracked rocks in front
-   glide  - Skye: double jump + hold X or jump while falling to glide
-   call   - Rex sends out a dino-call wave that breaks cracked rocks
+   water - Marshall sprays water drops that cool lava
+   net   - Chase throws a net
+   wreck - Rubble: HOLD X to charge up, RELEASE to curl into a spinning
+           wrecking ball that rolls forward, smashes cracked rocks
+           (and later hits bosses really hard)
+   glide - Skye: double jump + hold X or jump while falling to glide
+   call  - Rex sends out a dino-call wave that breaks cracked rocks
 */
 
 Game.Player = (function () {
@@ -50,7 +52,9 @@ Game.Player = (function () {
     this.airJumps = 0;
     this.gliding = false;
     this.cooldown = 0;                  // seconds until the ability can be used again
-    this.swing = 0;                     // shovel swing animation time left
+    this.charge = 0;                    // Rubble: seconds X has been held (charging)
+    this.rolling = 0;                   // Rubble: seconds of wrecking-ball roll left
+    this.spin = 0;                      // Rubble: rotation angle of the ball
     this.squash = 0;                    // landing squash (1 = just landed)
     this.runTime = 0;                   // drives the running bounce
     this.invincible = 0;                // blinking time after a respawn
@@ -61,54 +65,83 @@ Game.Player = (function () {
     return input.isDown('jump') || input.isDown('up');
   }
 
+  /** True while Rubble is rolling as a wrecking ball (used by bosses later). */
+  Player.prototype.isWreckingBall = function () {
+    return this.rolling > 0;
+  };
+
+  /**
+   * Value for the ability bar in the HUD (0..1) and whether it is charging.
+   * Charging (Rubble) fills the bar; otherwise it shows the cooldown.
+   */
+  Player.prototype.abilityBar = function () {
+    if (this.charge > 0) return { value: Math.min(1, this.charge / C.WRECK_CHARGE_TIME), charging: true };
+    const cd = this.hero.ability.cooldown;
+    return { value: cd > 0 ? 1 - this.cooldown / cd : 1, charging: false };
+  };
+
   /** Reads input, moves the hero and uses the ability. */
   Player.prototype.update = function (dt, world) {
     const input = Game.input;
     const wasOnGround = this.onGround;
+    const type = this.hero.ability.type;
 
-    // ---- Left / right ----
-    let dir = 0;
-    if (input.isDown('left')) dir -= 1;
-    if (input.isDown('right')) dir += 1;
-    if (dir !== 0) {
-      this.facing = dir;
-      const target = dir * this.runSpeed;
-      const step = C.ACCELERATION * dt;
-      this.vx = this.vx < target ? Math.min(this.vx + step, target) : Math.max(this.vx - step, target);
+    this.cooldown = Math.max(0, this.cooldown - dt);
+
+    if (this.rolling > 0) {
+      // ---- Rubble's wrecking ball: rolls forward on its own ----
+      this.updateRoll(dt, world);
     } else {
-      // Slow down (less in the air, so jumps keep their speed).
-      const step = C.FRICTION * dt * (this.onGround ? 1 : 0.3);
-      this.vx = Math.abs(this.vx) <= step ? 0 : this.vx - Math.sign(this.vx) * step;
-    }
+      // ---- Left / right ----
+      let dir = 0;
+      if (input.isDown('left')) dir -= 1;
+      if (input.isDown('right')) dir += 1;
+      // Charging the wrecking ball makes Rubble move slowly.
+      const speed = this.charge > 0 ? this.runSpeed * 0.25 : this.runSpeed;
+      if (dir !== 0) {
+        this.facing = dir;
+        const target = dir * speed;
+        const step = C.ACCELERATION * dt;
+        this.vx = this.vx < target ? Math.min(this.vx + step, target) : Math.max(this.vx - step, target);
+      } else {
+        // Slow down (less in the air, so jumps keep their speed).
+        const step = C.FRICTION * dt * (this.onGround ? 1 : 0.3);
+        this.vx = Math.abs(this.vx) <= step ? 0 : this.vx - Math.sign(this.vx) * step;
+      }
 
-    // ---- Jump timers ----
-    this.coyote = this.onGround ? C.COYOTE_TIME : this.coyote - dt;
-    if (input.wasPressed('jump') || input.wasPressed('up')) this.jumpBuffer = C.JUMP_BUFFER;
-    else this.jumpBuffer -= dt;
+      // ---- Jump timers ----
+      this.coyote = this.onGround ? C.COYOTE_TIME : this.coyote - dt;
+      if (input.wasPressed('jump') || input.wasPressed('up')) this.jumpBuffer = C.JUMP_BUFFER;
+      else this.jumpBuffer -= dt;
 
-    // ---- Jump / double jump ----
-    if (this.jumpBuffer > 0 && this.coyote > 0) {
-      this.vy = -this.jumpSpeed;
-      this.coyote = 0;
-      this.jumpBuffer = 0;
-      this.jumpCut = false;
-    } else if (this.jumpBuffer > 0 && !this.onGround && this.airJumps > 0) {
-      this.vy = -this.jumpSpeed * 0.85;
-      this.airJumps -= 1;
-      this.jumpBuffer = 0;
-      this.jumpCut = false;
-      Game.effects.burst(world, this.x + this.w / 2, this.y + this.h, '#ffffff', 8, { speed: 120, gravity: 0, up: 0 });
-    }
+      // ---- Jump / double jump ----
+      if (this.jumpBuffer > 0 && this.coyote > 0) {
+        this.vy = -this.jumpSpeed;
+        this.coyote = 0;
+        this.jumpBuffer = 0;
+        this.jumpCut = false;
+      } else if (this.jumpBuffer > 0 && !this.onGround && this.airJumps > 0) {
+        this.vy = -this.jumpSpeed * 0.85;
+        this.airJumps -= 1;
+        this.jumpBuffer = 0;
+        this.jumpCut = false;
+        Game.effects.burst(world, this.x + this.w / 2, this.y + this.h, '#ffffff', 8, { speed: 120, gravity: 0, up: 0 });
+      }
 
-    // Releasing jump early makes a lower jump.
-    if (!jumpHeld(input) && this.vy < 0 && !this.jumpCut) {
-      this.vy *= C.JUMP_CUT;
-      this.jumpCut = true;
+      // Releasing jump early makes a lower jump.
+      if (!jumpHeld(input) && this.vy < 0 && !this.jumpCut) {
+        this.vy *= C.JUMP_CUT;
+        this.jumpCut = true;
+      }
+
+      // ---- Ability ----
+      if (type === 'wreck') this.updateCharge(dt, world);
+      else if (input.wasPressed('ability') && this.cooldown <= 0) this.useAbility(world);
     }
 
     // ---- Gravity and Skye's glide ----
     Game.physics.applyGravity(this, dt);
-    this.gliding = this.hero.ability.type === 'glide' && !this.onGround && this.vy > 0 &&
+    this.gliding = type === 'glide' && !this.onGround && this.vy > 0 &&
       (input.isDown('ability') || jumpHeld(input));
     if (this.gliding) {
       this.vy = Math.min(this.vy, C.GLIDE_FALL_SPEED);
@@ -119,7 +152,11 @@ Game.Player = (function () {
     }
 
     // ---- Move and collide ----
+    if (this.rolling > 0) this.smashAhead(dt, world); // break rocks before bumping into them
     Game.physics.moveAndCollide(this, world.level, dt);
+
+    // The wrecking ball bounces back from walls it cannot break.
+    if (this.rolling > 0 && this.hitWall) this.stopRoll(world, true);
 
     // Landing: squash + a little dust, refill the double jump.
     if (this.onGround && !wasOnGround) {
@@ -130,18 +167,13 @@ Game.Player = (function () {
     }
     if (this.onGround) this.airJumps = this.maxAirJumps;
 
-    // ---- Ability ----
-    this.cooldown = Math.max(0, this.cooldown - dt);
-    if (input.wasPressed('ability') && this.cooldown <= 0) this.useAbility(world);
-
     // ---- Animation timers ----
-    this.swing = Math.max(0, this.swing - dt);
     this.squash = Math.max(0, this.squash - dt * 6);
     this.invincible = Math.max(0, this.invincible - dt);
     this.runTime += dt * Math.abs(this.vx) / this.runSpeed;
   };
 
-  /** Runs the hero's special ability (see the list at the top of the file). */
+  /** Runs a one-press ability (see the list at the top of the file). */
   Player.prototype.useAbility = function (world) {
     const type = this.hero.ability.type;
     const cx = this.x + this.w / 2;
@@ -156,43 +188,114 @@ Game.Player = (function () {
       }
     } else if (type === 'net') {
       world.addEffect(new Game.effects.Net(front, this.y + 24, this.facing));
-    } else if (type === 'shovel') {
-      this.swing = 0.25;
-      this.dig(world);
     } else if (type === 'call') {
       world.addEffect(new Game.effects.DinoCall(cx, this.y + this.h / 2));
     }
     // 'glide' has no button action: it works while X or jump is held (see update).
   };
 
-  /** Rubble's shovel: breaks cracked rocks right in front (and in front of the feet). */
-  Player.prototype.dig = function (world) {
-    const T = C.TILE;
-    const reachX = this.facing > 0 ? this.x + this.w + 20 : this.x - 20;
-    const col = Math.floor(reachX / T);
-    const rows = [
-      Math.floor(this.y / T),
-      Math.floor((this.y + this.h - 1) / T),
-      Math.floor((this.y + this.h + 4) / T)   // the block below-in-front
-    ];
-    rows.forEach((row) => {
-      if (world.level.breakRock(col, row)) {
-        Game.effects.burst(world, col * T + T / 2, row * T + T / 2, '#a08a6e', 12, { speed: 220 });
+  // ---------- Rubble: wrecking ball ----------
+
+  /** Hold X to charge. Release when fully charged to start rolling. */
+  Player.prototype.updateCharge = function (dt, world) {
+    const input = Game.input;
+    if (input.isDown('ability') && this.cooldown <= 0) {
+      const wasFull = this.charge >= C.WRECK_CHARGE_TIME;
+      this.charge = Math.min(this.charge + dt, C.WRECK_CHARGE_TIME);
+      // Yellow sparks while charging; a bigger flash when fully charged.
+      if (Math.random() < dt * 25) {
+        world.addEffect(new Game.effects.Particle(this.x + Math.random() * this.w, this.y + this.h,
+          (Math.random() - 0.5) * 60, -80 - Math.random() * 80, '#ffd23f', 4, 0.4, 200));
       }
-    });
+      if (!wasFull && this.charge >= C.WRECK_CHARGE_TIME) {
+        Game.effects.burst(world, this.x + this.w / 2, this.y + this.h / 2, '#ffd23f', 14, { speed: 180, gravity: 0, up: 0 });
+      }
+    } else if (this.charge > 0) {
+      // Released: roll only if fully charged, otherwise the charge is lost.
+      if (this.charge >= C.WRECK_CHARGE_TIME) this.startRoll(world);
+      this.charge = 0;
+    }
   };
 
-  /** Draws the shovel swinging in front of Rubble. */
-  function drawShovel(ctx, player, x, y) {
-    const t = 1 - player.swing / 0.25;              // 0 -> 1 during the swing
-    const angle = (-1.4 + t * 2.2) * player.facing;
+  /** Curls up into a ball and starts rolling forward. */
+  Player.prototype.startRoll = function (world) {
+    this.rolling = C.WRECK_ROLL_TIME;
+    this.vx = this.facing * C.WRECK_ROLL_SPEED;
+    Game.effects.burst(world, this.x + this.w / 2, this.y + this.h, '#d9c29b', 10, { speed: 160, up: 60 });
+  };
+
+  /** Keeps the ball rolling at full speed and spinning. */
+  Player.prototype.updateRoll = function (dt, world) {
+    this.vx = this.facing * C.WRECK_ROLL_SPEED;
+    this.spin += this.facing * dt * 18;
+    this.rolling -= dt;
+    // Dust trail behind the ball
+    if (this.onGround && Math.random() < dt * 30) {
+      world.addEffect(new Game.effects.Particle(this.x + this.w / 2 - this.facing * 20, this.y + this.h - 4,
+        -this.facing * 80, -40, '#d9c29b', 5, 0.35, 200));
+    }
+    if (this.rolling <= 0) this.stopRoll(world, false);
+  };
+
+  /** Ends the roll. bump = true means it hit a wall and bounces back a little. */
+  Player.prototype.stopRoll = function (world, bump) {
+    this.rolling = 0;
+    this.spin = 0;
+    this.cooldown = this.hero.ability.cooldown;
+    if (bump) {
+      this.vx = -this.facing * 160;
+      this.vy = -260;
+      Game.effects.burst(world, this.facing > 0 ? this.x + this.w : this.x, this.y + this.h / 2,
+        '#ffffff', 8, { speed: 140, gravity: 0, up: 0 });
+    } else {
+      this.vx *= 0.3;
+    }
+  };
+
+  /** Breaks every cracked rock the ball is about to roll into. */
+  Player.prototype.smashAhead = function (dt, world) {
+    const T = C.TILE;
+    const front = this.facing > 0 ? this.x + this.w + this.vx * dt + 4 : this.x + this.vx * dt - 4;
+    const col = Math.floor(front / T);
+    const top = Math.floor(this.y / T);
+    const bottom = Math.floor((this.y + this.h - 1) / T);
+    for (let row = top; row <= bottom; row++) {
+      if (world.level.breakRock(col, row)) {
+        Game.effects.burst(world, col * T + T / 2, row * T + T / 2, '#a08a6e', 14, { speed: 260 });
+      }
+    }
+  };
+
+  /** Draws Rubble curled up as a spinning ball with a yellow rim. */
+  function drawBall(ctx, player, cx, cy) {
+    const R = 34;
     ctx.save();
-    ctx.translate(x + player.facing * 18, y - 34);
-    ctx.rotate(angle);
-    ctx.fillStyle = '#7a4a1c';                      // handle
-    ctx.fillRect(-2, -36, 5, 36);
-    ctx.fillStyle = '#b0b7bf';                      // blade
-    ctx.fillRect(-7, -48, 15, 14);
+    ctx.translate(cx, cy);
+    ctx.rotate(player.spin);
+    // the pup picture, squeezed into a round shape
+    ctx.beginPath();
+    ctx.arc(0, 0, R, 0, Math.PI * 2);
+    ctx.clip();
+    ctx.fillStyle = '#c98a3c';
+    ctx.fillRect(-R, -R, R * 2, R * 2);
+    Game.assets.drawImage(ctx, player.hero.image, -R * 1.2, -R * 1.25, R * 2.4, R * 2.4, false);
+    ctx.restore();
+    // rim + motion lines
+    ctx.save();
+    ctx.strokeStyle = '#ffd23f';
+    ctx.lineWidth = 4;
+    ctx.beginPath();
+    ctx.arc(cx, cy, R, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.7)';
+    ctx.lineWidth = 3;
+    for (let i = 0; i < 3; i++) {
+      const y = cy - 16 + i * 16;
+      ctx.beginPath();
+      ctx.moveTo(cx - player.facing * (R + 8), y);
+      ctx.lineTo(cx - player.facing * (R + 28), y);
+      ctx.stroke();
+    }
     ctx.restore();
   }
 
@@ -205,13 +308,19 @@ Game.Player = (function () {
     const footX = Math.round(this.x + this.w / 2 - cam.x);
     const footY = Math.round(this.y + this.h - cam.y); // pup pictures end at the paws (no empty space below)
 
-    let sx = 1, sy = 1, bob = 0, tilt = 0;
+    // Rubble's wrecking ball replaces the normal picture while rolling.
+    if (this.rolling > 0) {
+      drawBall(ctx, this, footX, footY - 34);
+      return;
+    }
+
+    let sx = 1, sy = 1, bob = 0, tilt = 0, shake = 0;
     if (this.onGround && Math.abs(this.vx) > 20) {
       // Running: small hop and rock back and forth.
       bob = -Math.abs(Math.sin(this.runTime * 9)) * 6;
       tilt = Math.sin(this.runTime * 9) * 0.06;
     } else if (!this.onGround) {
-      // In the air: stretch when going up, lean when falling.
+      // In the air: stretch when going up, lean when gliding.
       if (this.vy < 0) { sx = 0.94; sy = 1.06; }
       tilt = this.gliding ? 0.1 * this.facing : 0;
     }
@@ -219,15 +328,31 @@ Game.Player = (function () {
       sx += 0.14 * this.squash;
       sy -= 0.14 * this.squash;
     }
+    if (this.charge > 0) {
+      // Charging: crouch down and shake, more as the charge grows.
+      const k = Math.min(1, this.charge / C.WRECK_CHARGE_TIME);
+      sx += 0.12 * k;
+      sy -= 0.18 * k;
+      shake = (Math.random() - 0.5) * 4 * k;
+    }
 
     ctx.save();
-    ctx.translate(footX, footY + bob);
+    ctx.translate(footX + shake, footY + bob);
     ctx.rotate(tilt);
     ctx.scale(sx * this.facing, sy);               // negative X scale = face left
     Game.assets.drawImage(ctx, this.hero.image, -D / 2, -D, D, D, false);
     ctx.restore();
 
-    if (this.swing > 0) drawShovel(ctx, this, footX, footY);
+    // Glowing ring when the wrecking ball is fully charged.
+    if (this.charge >= C.WRECK_CHARGE_TIME) {
+      ctx.save();
+      ctx.strokeStyle = 'rgba(255,210,63,' + (0.5 + Math.random() * 0.5) + ')';
+      ctx.lineWidth = 4;
+      ctx.beginPath();
+      ctx.arc(footX, footY - 34, 42, 0, Math.PI * 2);
+      ctx.stroke();
+      ctx.restore();
+    }
   };
 
   return Player;

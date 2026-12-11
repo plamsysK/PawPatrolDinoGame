@@ -46,10 +46,10 @@ Game.characters = [
     colorLight: '#f8e7a6',
     stats: { speed: 2, jump: 2, skill: 4 },
     ability: {
-      type: 'shovel',
-      cooldown: 0.4,
-      name: 'ЛОПАТА',
-      description: 'Чупи скали и изкопава скрити яйца.'
+      type: 'wreck',   // hold X to charge, release to roll as a wrecking ball
+      cooldown: 0.5,
+      name: 'ТОПКА-ЧУК',
+      description: 'Задръж X, пусни и се търкаляй като топка-чук: чупи скали и удря силно.'
     }
   },
   {

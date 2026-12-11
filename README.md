@@ -38,7 +38,7 @@ The pup calms the grumpy Spinosaurus and finally catches Humdinger to bring ever
 |--------|------|
 | Move | ← → or A D |
 | Jump | Space, ↑ or W |
-| Special ability | X or K |
+| Special ability | X or K (Ръбъл: hold, then release) |
 | Confirm (menus) | Enter |
 | Back / Pause | Esc |
 
@@ -50,7 +50,7 @@ The pup calms the grumpy Spinosaurus and finally catches Humdinger to bring ever
 |------|-------|------|-------|---------------------|
 | **Маршал** | ●●●○ | ●●●○ | ●●●○ | **Водна струя** – cools lava into stone for a while and puts out fires |
 | **Чейс** | ●●●● | ●●●○ | ●●●○ | **Мрежа** – throws a net that slows down a boss and grabs far‑away eggs |
-| **Ръбъл** | ●●○○ | ●●○○ | ●●●● | **Лопата** – breaks rocks and digs out hidden eggs |
+| **Ръбъл** | ●●○○ | ●●○○ | ●●●● | **Топка-чук** – hold X to charge up, release to curl into a spinning wrecking ball that smashes rocks and hits bosses really hard |
 | **Скай** | ●●●○ | ●●●● | ●●●○ | **Полет** – double jump and slow gliding over lava |
 | **Рекс** | ●●●○ | ●●○○ | ●●●● | **Дино зов** – calls the dinos for help: breaks cracked rocks and stuns a boss |
 

@@ -7,7 +7,7 @@
     .  empty air
     #  ground (grass is drawn on top automatically)
     S  stone block (solid)
-    C  cracked rock (solid; Rubble's shovel and Rex's dino call break it)
+    C  cracked rock (solid; Rubble's wrecking ball and Rex's dino call break it)
     L  lava (danger; Marshall's water turns it into stone for a while)
     @  start position of the hero (becomes air)
     E  end sign of the level (becomes air)

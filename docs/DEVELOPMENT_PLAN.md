@@ -72,7 +72,7 @@ Every file starts with a header comment. Every function has a short comment.
 - [x] Bounce/squash animation (only one pose per hero).
 - [x] Flip the sprite left/right.
 - [x] Side-scrolling camera.
-- [x] 5 special abilities (water, net, shovel, glide, dino call).
+- [x] 5 special abilities (water, net, wrecking ball, glide, dino call).
 - [x] Training level with gaps, platforms, lava and cracked rocks.
 
 ### Phase 3 – Level 1 (Плажът)
