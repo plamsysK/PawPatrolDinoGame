@@ -39,7 +39,7 @@ Game.screens.mission = (function () {
       time += dt;
       const input = Game.input;
       if (input.wasPressed('confirm') || input.wasPressed('jump') || input.pointer.clicked) { start(); return; }
-      if (input.wasPressed('back')) Game.changeScreen('select');
+      if (input.wasPressed('back')) Game.backFromLevel();  // one step back
     },
 
     draw(ctx) {

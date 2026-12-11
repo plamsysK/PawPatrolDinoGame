@@ -32,7 +32,7 @@ Game.texts = {
   trainingName: 'ТРЕНИРОВКА',
   trainingEnd: 'КРАЙ',
   trainingDone: 'БРАВО! ТРЕНИРОВКАТА Е ГОТОВА!',
-  gameHint: '< > ХОДИ   SPACE СКОК   X УМЕНИЕ   ESC МЕНЮ',
+  gameHint: '< > ХОДИ   SPACE СКОК   X УМЕНИЕ   ESC НАЗАД',
 
   // Messages during play
   ouch: 'ОХ! ОПИТАЙ ПАК!',
@@ -59,7 +59,7 @@ Game.texts = {
   // Game over
   gameOverTitle: 'КРАЙ НА ИГРАТА',
   gameOverText: 'Не се отказвай! Кученцата винаги опитват пак.',
-  gameOverHint: 'ENTER - ОПИТАЙ ПАК   ESC - МЕНЮ',
+  gameOverHint: 'ENTER - ОПИТАЙ ПАК   ESC - НАЗАД',
 
   // Helpers and Humdinger (Phase 4)
   glachkaName: 'ГЛЪЧКА:',

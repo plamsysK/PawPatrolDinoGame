@@ -590,6 +590,8 @@ Game.screens.game = (function () {
         if (input.wasPressed('confirm') || input.wasPressed('jump')) {
           if (hasNextLevel()) Game.changeScreen('mission', { level: def.next });
           else Game.changeScreen('levels');
+        } else if (input.wasPressed('back')) {
+          Game.backFromLevel();   // one step back
         }
         return;
       }
@@ -609,13 +611,13 @@ Game.screens.game = (function () {
           Game.newSession(Game.session.hero);
           Game.changeScreen('mission', { level: levelId });  // try the same level again
         } else if (input.wasPressed('back')) {
-          Game.changeScreen('menu');
+          Game.backFromLevel();
         }
         return;
       }
 
       if (input.wasPressed('back')) {
-        Game.changeScreen('menu');
+        Game.backFromLevel();
         return;
       }
 

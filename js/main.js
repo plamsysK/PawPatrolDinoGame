@@ -70,6 +70,15 @@
   };
 
   /**
+   * Esc from a level, the training or Ryder's mission: one step back to where
+   * the player chose it - the level select, or (for a new player who has not
+   * seen the level select yet) the hero selection.
+   */
+  Game.backFromLevel = function () {
+    Game.changeScreen(Game.save.unlockedCount() > 1 ? 'levels' : 'select');
+  };
+
+  /**
    * Starts a new game with the chosen hero.
    * Game.session keeps what carries over between levels: lives, coins, score.
    */
