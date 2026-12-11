@@ -545,7 +545,8 @@ Game.screens.game = (function () {
       world.movers = (def.movers || []).map((m) => new Game.hazards.MovingPlatform(m, world.level.theme));
 
       // Create the things placed on the map.
-      // Glachka's hints are given out left to right from the level's hints list.
+      // Glachka's hints are given out left to right from the level's hints list
+      // (one entry per Glachka: a text, or a list of texts shown one after the other).
       const hintSpawns = world.level.spawns.filter((s) => s.type === 'hint').sort((a, b) => a.col - b.col);
       hintSpawns.forEach((s, i) => {
         world.hints.push(new Game.helpers.Glachka(s.col, s.row, (def.hints || [])[i] || ''));

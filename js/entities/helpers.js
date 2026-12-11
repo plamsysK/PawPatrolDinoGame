@@ -5,7 +5,7 @@
     BabyDino   - the lost baby dino (T. rex, compsognathus...); touching it makes it follow you
     Timi       - the big orange T. rex at the finish; bring him the baby and the eggs
     EndSign    - the „КРАЙ“ sign at the end of the training level
-    Glachka    - the little red T. rex; gives a hint when the hero comes close
+    Glachka    - the little red T. rex; gives hints (one or several bubbles) when the hero comes close
     Humdinger  - the mayor holding a big stolen egg (short scene in level 2)
 
   All of them stand on the ground of the map block they were placed in.
@@ -173,12 +173,19 @@ Game.helpers = (function () {
 
   // ---------- Glachka with a hint ----------
 
-  /** Glachka (the little red T. rex) on block (col,row); she says `text` when the hero is near. */
+  const HINT_SHOW_TIME = 3.5;   // seconds each bubble stays when Glachka has more than one hint
+
+  /**
+   * Glachka (the little red T. rex) on block (col,row).
+   * text = one hint, or a list of hints: she says them one after the other
+   * (and again from the start) while the hero is near.
+   */
   function Glachka(col, row, text) {
     this.footX = col * T() + T() / 2;
     this.footY = (row + 1) * T();
-    this.text = text;
-    this.near = false;      // set by game.js every frame
+    this.texts = Array.isArray(text) ? text : [text];
+    this.near = false;      // set by update() every frame
+    this.talkTime = 0;      // how long she has been talking (picks the bubble)
     this.time = Math.random() * 2;
   }
 
@@ -187,6 +194,13 @@ Game.helpers = (function () {
     const dx = (player.x + player.w / 2) - this.footX;
     this.near = Math.abs(dx) < Game.config.HINT_DISTANCE && Math.abs(player.y + player.h - this.footY) < 150;
     this.facingLeft = dx < 0;
+    // start from the first hint every time the hero comes back
+    this.talkTime = this.near ? this.talkTime + dt : 0;
+  };
+
+  /** The hint she is saying now. */
+  Glachka.prototype.currentText = function () {
+    return this.texts[Math.floor(this.talkTime / HINT_SHOW_TIME) % this.texts.length];
   };
 
   Glachka.prototype.draw = function (ctx, cam) {
@@ -197,8 +211,9 @@ Game.helpers = (function () {
 
     if (this.near) {
       // speech bubble above her
+      const text = this.currentText();
       const w = 300;
-      const lines = Math.ceil(this.text.length / 30);
+      const lines = Math.ceil(text.length / 30);
       const h = 34 + lines * 14;
       const bx = Math.max(10, Math.min(Game.config.WIDTH - w - 10, fx - w / 2));
       const by = fy - 96 - h;
@@ -209,8 +224,14 @@ Game.helpers = (function () {
       ctx.lineTo(fx + 8, by + h - 2);
       ctx.lineTo(fx, by + h + 12);
       ctx.fill();
-      Game.draw.text(ctx, Game.texts.glachkaName, bx + 12, by + 10, { size: 8, color: '#d8402f'});
-      Game.draw.wrapText(ctx, this.text, bx + 12, by + 26, w - 24, 14, { size: 8, color: '#2c3e70'});
+      Game.draw.text(ctx, Game.texts.glachkaName, bx + 12, by + 10, { size: 8, color: '#d8402f' });
+      // "1/2" in the corner when she has more than one hint
+      if (this.texts.length > 1) {
+        const n = Math.floor(this.talkTime / HINT_SHOW_TIME) % this.texts.length + 1;
+        Game.draw.text(ctx, n + '/' + this.texts.length, bx + w - 12, by + 10,
+          { size: 8, align: 'right', color: '#9a9a9a' });
+      }
+      Game.draw.wrapText(ctx, text, bx + 12, by + 26, w - 24, 14, { size: 8, color: '#2c3e70' });
     } else {
       // a small "?" shows she has something to say
       Game.draw.text(ctx, '?', fx, fy - 96 + Math.sin(this.time * 3) * 3,
