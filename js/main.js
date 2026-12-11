@@ -24,7 +24,9 @@
 
   /** Scales the canvas with CSS so it fits the window and keeps 16:9. */
   function resize() {
-    const scale = Math.min(window.innerWidth / C.WIDTH, window.innerHeight / C.HEIGHT);
+    // Largest scale that fits the window, then reduced by DISPLAY_SCALE (0.8 = 20% smaller).
+    const fit = Math.min(window.innerWidth / C.WIDTH, window.innerHeight / C.HEIGHT);
+    const scale = fit * C.DISPLAY_SCALE;
     canvas.style.width = Math.floor(C.WIDTH * scale) + 'px';
     canvas.style.height = Math.floor(C.HEIGHT * scale) + 'px';
   }

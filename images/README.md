@@ -18,10 +18,10 @@ If an image is missing, the game draws a simple placeholder instead.
 | characters/chase.png | Чейс |
 | characters/rubble.png | Ръбъл |
 | characters/skye.png | Скай |
-| characters/glachka.png | Глъчка |
+| characters/rex.png | Рекс |
 | helpers/ryder.png | Райдър |
-| helpers/timi.png | Тими |
-| helpers/rex.png | Рекс |
+| helpers/timi.png | Тими – level finish, boss help |
+| helpers/glachka.png | Глъчка (Rhubarb) – hints |
 | helpers/baby-trex.png | Lost baby dino (rescue target) |
 | helpers/triceratops.png | Triceratops – friendly checkpoint |
 | backgrounds/menu.jpg | Main menu |

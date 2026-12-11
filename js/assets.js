@@ -13,12 +13,12 @@ Game.assets = (function () {
     chase: 'images/characters/chase.png',
     rubble: 'images/characters/rubble.png',
     skye: 'images/characters/skye.png',
-    glachka: 'images/characters/glachka.png',
+    rex: 'images/characters/rex.png',
 
     // Helpers
     ryder: 'images/helpers/ryder.png',
     timi: 'images/helpers/timi.png',
-    rex: 'images/helpers/rex.png',
+    glachka: 'images/helpers/glachka.png',
     babyTrex: 'images/helpers/baby-trex.png',
     triceratops: 'images/helpers/triceratops.png',
 

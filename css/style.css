@@ -1,7 +1,7 @@
 /*
   Page styles.
   The canvas keeps its internal size (960x540). JavaScript (main.js) sets its
-  CSS size so it fills the window while keeping the 16:9 shape.
+  CSS size (80% of the window, see DISPLAY_SCALE) while keeping the 16:9 shape.
 */
 
 /* Remove default spacing and hide scrollbars */

@@ -12,6 +12,10 @@ Game.config = {
   WIDTH: 960,
   HEIGHT: 540,
 
+  // Share of the window the game uses (0.8 = 20% smaller than full size).
+  // Less upscaling keeps the picture sharper on normal monitors.
+  DISPLAY_SCALE: 0.8,
+
   // Retro pixel font (supports Cyrillic). Falls back to monospace if offline.
   FONT_FAMILY: '"Press Start 2P", monospace',
 

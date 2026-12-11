@@ -59,16 +59,16 @@ Game.characters = [
     }
   },
   {
-    id: 'glachka',
-    name: 'ГЛЪЧКА',
-    image: 'glachka',
-    female: true,
-    color: '#3f9e4a',        // green (her eyes), so she differs from Marshall's red
+    id: 'rex',
+    name: 'РЕКС',
+    image: 'rex',
+    female: false,
+    color: '#3f9e4a',        // green (his dino-rescue suit)
     colorLight: '#c4e8c2',
-    stats: { speed: 2, jump: 3, skill: 4 },
+    stats: { speed: 3, jump: 2, skill: 4 },
     ability: {
-      name: 'РЕВ',
-      description: 'Силен рев, който чупи напукани скали и зашеметява босовете.'
+      name: 'ДИНО ЗОВ',
+      description: 'Вика динозаврите на помощ: чупи напукани скали и зашеметява босовете.'
     }
   }
 ];

@@ -16,7 +16,7 @@ The baby dinos get lost, and the big **Spinosaurus** becomes very grumpy – som
 
 **Райдър** calls the pups on his radio: *„Нито една мисия не е твърде голяма, нито едно кученце не е твърде малко!“*
 One brave pup sets off to gather the lost eggs and rescue the baby dinos.
-**Рекс**, **Тими** and a friendly **Трицератопс** help along the way.
+**Глъчка**, **Тими** and a friendly **Трицератопс** help along the way.
 The pup calms the grumpy Spinosaurus and finally catches Humdinger to bring every egg back home.
 
 ## Gameplay / Как се играе
@@ -25,7 +25,7 @@ The pup calms the grumpy Spinosaurus and finally catches Humdinger to bring ever
 - Run to the right, jump over gaps and avoid dangers like **lava pools**.
 - **Missions** (given by Райдър at the start of each level):
   - gather the **lost eggs** (counter in the HUD),
-  - rescue the **lost baby dino** and bring it to **Рекс**,
+  - rescue the **lost baby dino** and bring it to **Тими**,
   - calm the **grumpy Spinosaurus** (level 4),
   - catch **Mayor Humdinger** (level 5 – the final boss).
 - You have **3 lives**. Collect 100 paw coins for an extra life.
@@ -44,7 +44,7 @@ The pup calms the grumpy Spinosaurus and finally catches Humdinger to bring ever
 
 ## Characters / Герои
 
-### Playable / Играеми
+### Playable / Играеми (only the pups)
 
 | Hero | Speed | Jump | Skill | Special ability (X) |
 |------|-------|------|-------|---------------------|
@@ -52,14 +52,14 @@ The pup calms the grumpy Spinosaurus and finally catches Humdinger to bring ever
 | **Чейс** | ●●●● | ●●●○ | ●●●○ | **Мрежа** – throws a net that slows down a boss and grabs far‑away eggs |
 | **Ръбъл** | ●●○○ | ●●○○ | ●●●● | **Лопата** – breaks rocks and digs out hidden eggs |
 | **Скай** | ●●●○ | ●●●● | ●●●○ | **Полет** – double jump and slow gliding over lava |
-| **Глъчка** | ●●○○ | ●●●○ | ●●●● | **Рев** – a loud roar that breaks cracked rocks and stuns a boss |
+| **Рекс** | ●●●○ | ●●○○ | ●●●● | **Дино зов** – calls the dinos for help: breaks cracked rocks and stuns a boss |
 
 ### Helpers / Помощници
 
 - **Райдър** – gives the missions through his radio.
 - **Трицератопс** – a friendly checkpoint. Touch him to save your place.
-- **Тими** – the big orange T. rex. Gives hints and helps in the boss fights.
-- **Рекс** – the dino expert in a wheelchair. Waits at the end of each level and shares a dino fact.
+- **Тими** – the big orange T. rex. Waits at the end of each level and helps in the boss fights.
+- **Глъчка** – the little red T. rex (Rhubarb). Gives hints and dino facts along the way.
 - **Бебе T‑рекс** – the lost baby dino you rescue.
 
 ### Enemies and dangers / Опасности

@@ -14,7 +14,7 @@
 |--------|--------|
 | HTML5 Canvas 2D | Simple, fast, works in every browser. |
 | Plain JavaScript (classic `<script>` tags) | No build tools. Works on GitHub Pages and when `index.html` is opened directly. |
-| Fixed internal resolution **960×540**, scaled to the window | Crisp pixel look on any screen. |
+| Fixed internal resolution **960×540**, shown at 80% of the window size | Sharper picture on normal monitors (`DISPLAY_SCALE` in config.js). |
 | Tile size **48 px** | Fits the 256 px sprites when drawn at ~72–96 px. |
 | Levels as text maps | Easy to read and edit by hand. |
 | localStorage | Saves unlocked levels and best score. |
@@ -38,7 +38,7 @@ js/
   entities/
     hazards.js       Lava pools, fire, falling rocks, thorn bushes
     items.js         Paw coin, egg, badge, paw block
-    helpers.js       Ryder radio, Triceratops checkpoint, Timi hints, Rex finish, baby dino
+    helpers.js       Ryder radio, Triceratops checkpoint, Glachka hints, Timi finish, baby dino
     spinosaurus.js   Boss 1 (level 4)
     humdinger.js     Boss 2 – final boss (level 5)
   levels/
@@ -77,12 +77,12 @@ Every file starts with a header comment. Every function has a short comment.
 - [ ] Paw coins, lost eggs, PAW Patrol badge.
 - [ ] Egg counter and mission check (all eggs + baby dino → level done).
 - [ ] Triceratops checkpoint.
-- [ ] Baby T. rex to rescue, Rex at the finish.
+- [ ] Baby T. rex to rescue, Timi at the finish.
 - [ ] HUD and Ryder's radio message.
 - [ ] Lives, timer, game over, level complete.
 
 ### Phase 4 – Levels 2–3 and helpers
-- [ ] Timi hint points.
+- [ ] Glachka hint points.
 - [ ] Level 2 Джунглата: moving platforms, thorn bushes, short Humdinger scene stealing eggs.
 - [ ] Level 3 Пещерите: darker look, hidden eggs, falling rocks.
 - [ ] Level select of unlocked levels + save progress.
@@ -96,7 +96,7 @@ Every file starts with a header comment. Every function has a short comment.
 ### Phase 6 – Level 5 and Humdinger (final boss)
 - [ ] Chase section: Humdinger runs away with an egg bag and drops eggs.
 - [ ] Boss arena: he jumps between platforms and throws mud balls.
-- [ ] 5 hits to catch him; Chase's net and Glachka's roar stun him.
+- [ ] 5 hits to catch him; Chase's net and Rex's dino call stun him.
 - [ ] Ending: all eggs go back to the Spinosaurus. Win screen with Ryder: „Браво, кученца!“
 
 ### Phase 7 – Polish and release
@@ -122,8 +122,8 @@ Every file starts with a header comment. Every function has a short comment.
 ### Ready
 | File | Used for |
 |------|----------|
-| characters/marshall.png, chase.png, rubble.png, skye.png, glachka.png | Playable heroes |
-| helpers/ryder.png, timi.png, rex.png | Helpers |
+| characters/marshall.png, chase.png, rubble.png, skye.png, rex.png | Playable heroes (pups only) |
+| helpers/ryder.png, timi.png, glachka.png, triceratops.png | Helpers |
 | helpers/baby-trex.png | Lost baby dino |
 | helpers/triceratops.png | Friendly checkpoint |
 | backgrounds/menu.jpg | Main menu |
