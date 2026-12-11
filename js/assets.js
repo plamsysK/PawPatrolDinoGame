@@ -21,6 +21,7 @@ Game.assets = (function () {
     glachka: 'images/helpers/glachka.png',
     babyTrex: 'images/helpers/baby-trex.png',
     triceratops: 'images/helpers/triceratops.png',
+    humdinger: 'images/enemies/humdinger.png',
 
     // Backgrounds
     menu: 'images/backgrounds/menu.jpg'

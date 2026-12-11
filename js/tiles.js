@@ -11,6 +11,7 @@
       C  cracked rock (solid; Rubble's wrecking ball and Rex's dino call break it)
       L  lava (danger; Marshall's water turns it into stone for a while)
       W  sea water (danger)
+      X  thorn bush (danger; not solid)
       P  paw block with a coin   (hit it from below)
       Y  paw block with an egg   (hit it from below)
       B  paw block with a badge  (hit it from below)
@@ -22,6 +23,10 @@
       b  lost baby T. rex
       F  Timi at the finish
       E  end sign „КРАЙ“ (training level)
+      G  Glachka with a hint (texts in the level's hints list, left to right)
+      K  falling rock hanging from the ceiling
+      H  Mayor Humdinger (short scene, level 2)
+    Moving platforms are listed in the level's movers list (see js/entities/hazards.js).
 
   Internal only:
     R  cooled lava (solid, turns back into lava after LAVA_COOL_TIME seconds)
@@ -30,7 +35,7 @@
 
 Game.Level = (function () {
   const SOLID = { '#': true, S: true, C: true, R: true, P: true, Y: true, B: true, U: true };
-  const SPAWN_CHARS = { o: 'coin', e: 'egg', T: 'checkpoint', b: 'baby', F: 'timi', E: 'sign' };
+  const SPAWN_CHARS = { o: 'coin', e: 'egg', T: 'checkpoint', b: 'baby', F: 'timi', E: 'sign', G: 'hint', K: 'rock', H: 'humdinger' };
 
   /**
    * Creates a level from a definition (see js/levels/level1.js).
@@ -149,19 +154,25 @@ Game.Level = (function () {
     return v - Math.floor(v);
   }
 
-  /** Ground: dirt (jungle) or sand (beach) with grass/light sand on top if open above. */
+  /** Ground: dirt (jungle), sand (beach) or dark rock (cave), with grass / light sand / moss on top if open above. */
   function drawGround(ctx, x, y, T, col, row, level) {
     const beach = level.theme === 'beach';
-    ctx.fillStyle = beach ? '#e8c77a' : '#b5793c';
+    const cave = level.theme === 'cave';
+    ctx.fillStyle = cave ? '#5b4a3f' : beach ? '#e8c77a' : '#b5793c';
     ctx.fillRect(x, y, T + 1, T + 1); // +1 overlap hides seams when the screen is scaled
     // pebbles / sand grains
-    ctx.fillStyle = beach ? '#d4ad5e' : '#8f5a26';
+    ctx.fillStyle = cave ? '#45362c' : beach ? '#d4ad5e' : '#8f5a26';
     for (let i = 0; i < 4; i++) {
       ctx.fillRect(x + Math.floor(hash(col, row, i) * (T - 8)), y + Math.floor(hash(col, row, i + 9) * (T - 8)), 6, 4);
     }
     const above = level.get(col, row - 1);
     if (above !== '#') {
-      if (beach) {
+      if (cave) {
+        ctx.fillStyle = '#7c6a58';
+        ctx.fillRect(x, y, T + 1, 8);
+        ctx.fillStyle = '#5f8f5a';   // a little moss
+        for (let i = 0; i < 3; i++) ctx.fillRect(x + Math.floor(hash(col, row, i + 20) * (T - 10)), y, 10, 4);
+      } else if (beach) {
         ctx.fillStyle = '#f7e2a8';
         ctx.fillRect(x, y, T + 1, 8);
         ctx.fillStyle = '#fff3cf';
@@ -263,6 +274,38 @@ Game.Level = (function () {
     }
   }
 
+  /** Thorn bush: a round green bush with sharp red thorns (a danger). */
+  function drawThorns(ctx, x, y, T, col, row) {
+    const cx = x + T / 2;
+    const base = y + T;
+    // thorns sticking out around the bush
+    ctx.fillStyle = '#b3261e';
+    for (let i = 0; i < 9; i++) {
+      const a = Math.PI + (i / 8) * Math.PI;           // upper half circle
+      const r1 = 18;
+      const r2 = 28;
+      const bx = cx + Math.cos(a) * r1;
+      const by = base - 14 + Math.sin(a) * r1;
+      ctx.beginPath();
+      ctx.moveTo(bx + Math.cos(a + 1.57) * 4, by + Math.sin(a + 1.57) * 4);
+      ctx.lineTo(cx + Math.cos(a) * r2, base - 14 + Math.sin(a) * r2);
+      ctx.lineTo(bx - Math.cos(a + 1.57) * 4, by - Math.sin(a + 1.57) * 4);
+      ctx.fill();
+    }
+    // the bush (three dark green balls and light spots)
+    ctx.fillStyle = '#2f6b2f';
+    [[-10, -12, 13], [10, -12, 13], [0, -20, 14]].forEach(([dx, dy, r]) => {
+      ctx.beginPath();
+      ctx.arc(cx + dx, base + dy, r, 0, Math.PI * 2);
+      ctx.fill();
+    });
+    ctx.fillStyle = '#4f9a3f';
+    ctx.beginPath();
+    ctx.arc(cx - 4 + hash(col, row, 3) * 6, base - 24, 5, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.fillRect(x + 4, base - 4, T - 8, 4);
+  }
+
   /** Draws all visible blocks. camera = { x, y }. */
   Level.prototype.draw = function (ctx, camera) {
     const T = Game.config.TILE;
@@ -288,6 +331,7 @@ Game.Level = (function () {
         else if (ch === 'R') drawCooled(ctx, x, y, T, col, row, this);
         else if (ch === 'P' || ch === 'Y' || ch === 'B') drawPawBlock(ctx, x, y, T, false, this.time);
         else if (ch === 'U') drawPawBlock(ctx, x, y, T, true, this.time);
+        else if (ch === 'X') drawThorns(ctx, x, y, T, col, row);
       }
     }
   };

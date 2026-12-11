@@ -54,9 +54,11 @@ Game.screens.select = (function () {
   function confirm() {
     const hero = Game.characters[selected];
     saveSelection(hero.id);
-    // Start a new game with the training level; it leads to level 1.
+    // Start a new game. A new player goes to the training (it leads to level 1);
+    // when more levels are unlocked, the level select opens instead.
     Game.newSession(hero);
-    Game.changeScreen('game', { level: 'test' });
+    if (Game.save.unlockedCount() > 1) Game.changeScreen('levels');
+    else Game.changeScreen('game', { level: 'test' });
   }
 
   /** Draws the jungle-style frame and blue background. */
@@ -218,6 +220,9 @@ Game.screens.select = (function () {
   }
 
   return {
+    /** Background shared with the level select screen. */
+    drawBackground,
+
     /** Called when the screen opens. */
     enter() {
       selected = loadSelection();

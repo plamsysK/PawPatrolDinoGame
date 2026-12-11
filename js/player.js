@@ -153,7 +153,7 @@ Game.Player = (function () {
 
     // ---- Move and collide ----
     if (this.rolling > 0) this.smashAhead(dt, world); // break rocks before bumping into them
-    Game.physics.moveAndCollide(this, world.level, dt);
+    Game.physics.moveAndCollide(this, world.level, dt, world.movers);
 
     // The wrecking ball bounces back from walls it cannot break.
     if (this.rolling > 0 && this.hitWall) this.stopRoll(world, true);

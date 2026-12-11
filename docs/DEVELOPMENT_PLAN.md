@@ -38,22 +38,26 @@ js/
   player.js          Player movement, jump, abilities
   effects.js         Particles, water drops, net, dino-call wave
   entities/
-    hazards.js       Lava pools, fire, falling rocks, thorn bushes
+    hazards.js       Moving platforms, falling rocks (thorns/lava/water are map blocks)
     items.js         Paw coin, egg, badge (items + icons)
-    helpers.js       Triceratops checkpoint, baby dino, Timi finish (Glachka hints: Phase 4)
+    helpers.js       Triceratops checkpoint, baby dino, Timi finish, end sign, Glachka hints, Humdinger scene
     spinosaurus.js   Boss 1 (level 4)
     humdinger.js     Boss 2 – final boss (level 5)
   levels/
     test.js          Training level (after choosing a pup; leads to level 1)
     level1.js        Level 1 Плажът (done)
-    level2.js … level5.js   Text maps + mission settings
+    level2.js        Level 2 Джунглата (done)
+    level3.js        Level 3 Пещерите (done)
+    level4.js, level5.js    Text maps + mission settings (Phases 5–6)
   screens/
     menu.js          Main menu (uses backgrounds/menu.jpg)
     select.js        Hero selection (5 cards with stats)
     mission.js       Ryder gives the mission (before every level)
+    levels.js        Level select (unlocked levels + records)
     game.js          Gameplay: lives, timer, dangers, mission check, complete / game over panels
     pause.js, win.js, gameover.js
   hud.js             Lives, coins, eggs, level, timer, Ryder radio box
+  save.js            Saves unlocked levels and records (localStorage)
 ```
 
 Every file starts with a header comment. Every function has a short comment.
@@ -89,11 +93,13 @@ Every file starts with a header comment. Every function has a short comment.
 - [x] Sea water gaps (beach theme drawn in code).
 - [x] Chase's net grabs far-away coins and eggs.
 
-### Phase 4 – Levels 2–3 and helpers
-- [ ] Glachka hint points.
-- [ ] Level 2 Джунглата: moving platforms, thorn bushes, short Humdinger scene stealing eggs.
-- [ ] Level 3 Пещерите: darker look, hidden eggs, falling rocks.
-- [ ] Level select of unlocked levels + save progress.
+### Phase 4 – Levels 2–3 and helpers ✔ done
+- [x] Glachka hint points.
+- [x] Level 2 Джунглата: moving platforms, thorn bushes, short Humdinger scene stealing eggs.
+- [x] Level 3 Пещерите: darker look, hidden eggs, falling rocks.
+- [x] Level select of unlocked levels + save progress.
+- [x] Glachka hints also in level 1; moving platforms stop 1 s at each end.
+- [x] Records (best score per level) shown on the level select.
 
 ### Phase 5 – Level 4 and the grumpy Spinosaurus
 - [ ] Lava pools (Marshall's water turns them to stone for a few seconds), fire.

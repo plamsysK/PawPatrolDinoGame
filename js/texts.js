@@ -59,5 +59,19 @@ Game.texts = {
   // Game over
   gameOverTitle: 'КРАЙ НА ИГРАТА',
   gameOverText: 'Не се отказвай! Кученцата винаги опитват пак.',
-  gameOverHint: 'ENTER - ОПИТАЙ ПАК   ESC - МЕНЮ'
+  gameOverHint: 'ENTER - ОПИТАЙ ПАК   ESC - МЕНЮ',
+
+  // Helpers and Humdinger (Phase 4)
+  glachkaName: 'ГЛЪЧКА:',
+  humdingerLine: 'Ха-ха! Тези яйца ще са мои! Хъмдинджър винаги печели!',
+  humdingerRadio: 'Хъмдинджър краде яйца! Събери ги преди него!',
+  newRecord: 'НОВ РЕКОРД!',
+
+  // Level select (Phase 4)
+  levelsTitle: 'ИЗБЕРИ НИВО',
+  levelsBest: 'РЕКОРД',
+  levelsLocked: 'ЗАКЛЮЧЕНО',
+  levelsSoon: 'СКОРО',
+  levelsHint: '< > ИЗБОР   ENTER ИГРАЙ   ESC НАЗАД',
+  levelsAllDone: 'БРАВО! ОЩЕ НИВА ИДВАТ СКОРО!'
 };

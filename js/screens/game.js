@@ -6,6 +6,8 @@
    - dangers (lava, sea water, falling out), lives, timer and score,
    - Ryder's radio messages, the "mission complete" and "game over" panels.
    - the training level: no timer, no lives lost, the „КРАЙ“ sign opens level 1.
+   - moving platforms, falling rocks, Glachka's hints, the Humdinger scene,
+   - saving records and unlocking the next level (js/save.js).
 
   Opened with: Game.changeScreen('game', { level: 'level1' })
   Lives, coins and score live in Game.session (they carry over between levels).
@@ -28,6 +30,10 @@ Game.screens.game = (function () {
     baby: null,
     timi: null,
     sign: null,          // end sign „КРАЙ“ (training level only)
+    movers: [],          // moving platforms
+    rocks: [],           // falling rocks (caves)
+    hints: [],           // Glachka with her hints
+    humdinger: null,     // Humdinger for the short scene (level 2)
     /** Adds an effect (particle, water drop, net, wave...). */
     addEffect(effect) {
       if (this.effects.length < MAX_EFFECTS) this.effects.push(effect);
@@ -42,9 +48,11 @@ Game.screens.game = (function () {
     }
   };
 
+  let levelId = null;        // id of the level, e.g. 'level1'
   let def = null;            // level definition (js/levels/*.js)
   let camera = null;
-  let mode = 'play';         // 'play' | 'complete' | 'gameover' | 'trainingDone'
+  let mode = 'play';         // 'play' | 'scene' | 'complete' | 'gameover' | 'trainingDone'
+  let levelStartScore = 0;   // session score when the level started (for the record)
   let finishTimer = 0;       // seconds until level 1 opens after the training
   let eggs = 0;              // eggs gathered in this level
   let levelCoins = 0;        // coins gathered in this level (for the summary)
@@ -141,6 +149,7 @@ Game.screens.game = (function () {
   function respawn(text) {
     const p = world.player;
     p.reset(respawnPoint);
+    p.riding = null;
     p.invincible = 1.2;
     resetTrail();
     if (world.baby && world.baby.following) world.baby.follow(trail[0]);
@@ -187,14 +196,21 @@ Game.screens.game = (function () {
     }
   }
 
-  /** Mission done: add the bonus points and show the summary. */
+  /** True if the next level exists (is already made). */
+  function hasNextLevel() {
+    return !!(def.next && Game.levels[def.next]);
+  }
+
+  /** Mission done: add the bonus points, save the record, unlock the next level. */
   function completeLevel() {
     mode = 'complete';
     screenTime = 0;
     world.timi.happy = 99;
     const timeBonus = Math.ceil(timeLeft) * C.SCORE.timeBonus;
     Game.session.score += C.SCORE.baby + timeBonus;
-    summary = { eggs, coins: levelCoins, baby: C.SCORE.baby, timeBonus, total: Game.session.score };
+    const record = Game.save.setBest(levelId, Game.session.score - levelStartScore);
+    if (def.next) Game.save.unlock(def.next);
+    summary = { eggs, coins: levelCoins, baby: C.SCORE.baby, timeBonus, total: Game.session.score, record };
     Game.effects.burst(world, world.timi.footX, world.timi.footY - 120, '#ffd23f', 40, { speed: 300 });
   }
 
@@ -258,6 +274,21 @@ Game.screens.game = (function () {
         timiTalking = false;
       }
     }
+  }
+
+  /**
+   * Moves the platforms. A hero standing on one moves together with it
+   * (physics.moveAndCollide sets player.riding when the hero lands on a platform).
+   */
+  function updateMovers(dt) {
+    const p = world.player;
+    world.movers.forEach((m) => {
+      m.update(dt);
+      if (p.riding === m) {
+        p.x += m.moveX;
+        p.y += m.moveY;
+      }
+    });
   }
 
   // ---------- Drawing ----------
@@ -367,6 +398,65 @@ Game.screens.game = (function () {
     drawHills(ctx, camera.x * 0.5, 440, 70, 220, '#5e9e4e');
   }
 
+  /** Cave background: dark rock walls, stalactites and glowing crystals (parallax). */
+  function drawCave(ctx) {
+    const W = C.WIDTH;
+    const H = C.HEIGHT;
+    const bg = ctx.createLinearGradient(0, 0, 0, H);
+    bg.addColorStop(0, '#2b2030');
+    bg.addColorStop(1, '#16101a');
+    ctx.fillStyle = bg;
+    ctx.fillRect(0, 0, W, H);
+
+    // far rock pillars
+    const spacing = 260;
+    const off = (camera.x * 0.2) % spacing;
+    ctx.fillStyle = '#3a2d3c';
+    for (let x = -off - spacing; x < W + spacing; x += spacing) {
+      ctx.fillRect(x + 40, 0, 50, H);
+      ctx.fillRect(x + 30, H - 60, 70, 60);
+    }
+
+    // stalactites hanging from the top (closer, move faster)
+    const s2 = 140;
+    const off2 = (camera.x * 0.4) % s2;
+    ctx.fillStyle = '#4a3a48';
+    for (let x = -off2 - s2; x < W + s2; x += s2) {
+      ctx.beginPath();
+      ctx.moveTo(x, 0);
+      ctx.lineTo(x + 30, 0);
+      ctx.lineTo(x + 15, 90 + ((x / s2) % 3) * 10);
+      ctx.fill();
+    }
+
+    // glowing crystals that twinkle
+    const s3 = 330;
+    const off3 = (camera.x * 0.3) % s3;
+    for (let x = -off3 - s3, i = 0; x < W + s3; x += s3, i++) {
+      const glow = 0.5 + 0.5 * Math.sin(screenTime * 2 + i);
+      ctx.fillStyle = 'rgba(120,220,255,' + (0.25 + glow * 0.35) + ')';
+      ctx.beginPath();
+      ctx.moveTo(x + 100, 330);
+      ctx.lineTo(x + 112, 300);
+      ctx.lineTo(x + 124, 330);
+      ctx.fill();
+      ctx.fillStyle = 'rgba(200,140,255,' + (0.25 + (1 - glow) * 0.35) + ')';
+      ctx.fillRect(x + 220, 220, 8, 16);
+    }
+  }
+
+  /** Cave darkness: the screen is darker away from the hero (like a lamp around the pup). */
+  function drawDarkness(ctx) {
+    const p = world.player;
+    const x = p.x + p.w / 2 - camera.x;
+    const y = p.y + p.h / 2 - camera.y;
+    const g = ctx.createRadialGradient(x, y, 150, x, y, 480);
+    g.addColorStop(0, 'rgba(0,0,0,0)');
+    g.addColorStop(1, 'rgba(0,0,0,0.6)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, C.WIDTH, C.HEIGHT);
+  }
+
   /** Big message in the middle of the screen. */
   function drawMessage(ctx) {
     if (!message) return;
@@ -401,7 +491,11 @@ Game.screens.game = (function () {
       Game.draw.text(ctx, label, px + 40, y, { size: last ? 16 : 8, color: last ? C.COLORS.yellow : C.COLORS.white });
       Game.draw.text(ctx, value, px + pw - 40, y, { size: last ? 16 : 8, align: 'right', color: last ? C.COLORS.yellow : C.COLORS.white });
     });
-    if (!def.next) {
+    if (s.record) {
+      Game.draw.text(ctx, Game.texts.newRecord, C.WIDTH / 2, py + ph - 84,
+        { size: 8, align: 'center', color: '#7ad957' });
+    }
+    if (!hasNextLevel()) {
       Game.draw.text(ctx, Game.texts.comingSoon, C.WIDTH / 2, py + ph - 60,
         { size: 8, align: 'center', color: '#7fb2ff' });
     }
@@ -434,7 +528,8 @@ Game.screens.game = (function () {
 
     /** data.level = id of the level in Game.levels (default 'level1'). */
     enter(data) {
-      def = Game.levels[(data && data.level) || 'level1'];
+      levelId = (data && data.level) || 'level1';
+      def = Game.levels[levelId];
       world.level = new Game.Level(def);
       world.player = new Game.Player(Game.session.hero, world.level.start);
       world.effects = [];
@@ -443,16 +538,28 @@ Game.screens.game = (function () {
       world.baby = null;
       world.timi = null;
       world.sign = null;
+      world.rocks = [];
+      world.hints = [];
+      world.humdinger = null;
+      world.movers = (def.movers || []).map((m) => new Game.hazards.MovingPlatform(m, world.level.theme));
 
       // Create the things placed on the map.
+      // Glachka's hints are given out left to right from the level's hints list.
+      const hintSpawns = world.level.spawns.filter((s) => s.type === 'hint').sort((a, b) => a.col - b.col);
+      hintSpawns.forEach((s, i) => {
+        world.hints.push(new Game.helpers.Glachka(s.col, s.row, (def.hints || [])[i] || ''));
+      });
       world.level.spawns.forEach((s) => {
         if (s.type === 'coin' || s.type === 'egg') world.items.push(new Game.items.Item(s.type, s.col, s.row));
         else if (s.type === 'checkpoint') world.checkpoints.push(new Game.helpers.Checkpoint(s.col, s.row));
         else if (s.type === 'baby') world.baby = new Game.helpers.BabyDino(s.col, s.row);
         else if (s.type === 'timi') world.timi = new Game.helpers.Timi(s.col, s.row);
         else if (s.type === 'sign') world.sign = new Game.helpers.EndSign(s.col, s.row);
+        else if (s.type === 'rock') world.rocks.push(new Game.hazards.FallingRock(s.col, s.row));
+        else if (s.type === 'humdinger') world.humdinger = new Game.helpers.Humdinger(s.col, s.row);
       });
 
+      levelStartScore = Game.session.score;
       camera = new Game.Camera();
       camera.follow(world.player, world.level, 0, true);
       mode = 'play';
@@ -479,8 +586,8 @@ Game.screens.game = (function () {
       if (mode === 'complete') {
         world.timi.update(dt);
         if (input.wasPressed('confirm') || input.wasPressed('jump')) {
-          if (def.next) Game.changeScreen('mission', { level: def.next });
-          else Game.changeScreen('select');
+          if (hasNextLevel()) Game.changeScreen('mission', { level: def.next });
+          else Game.changeScreen('levels');
         }
         return;
       }
@@ -498,7 +605,7 @@ Game.screens.game = (function () {
       if (mode === 'gameover') {
         if (input.wasPressed('confirm') || input.wasPressed('jump')) {
           Game.newSession(Game.session.hero);
-          Game.changeScreen('mission', { level: 'level1' });
+          Game.changeScreen('mission', { level: levelId });  // try the same level again
         } else if (input.wasPressed('back')) {
           Game.changeScreen('menu');
         }
@@ -507,6 +614,21 @@ Game.screens.game = (function () {
 
       if (input.wasPressed('back')) {
         Game.changeScreen('menu');
+        return;
+      }
+
+      // Moving platforms always move (also during the Humdinger scene).
+      updateMovers(dt);
+
+      if (mode === 'scene') {
+        // Humdinger laughs and runs away; the hero waits.
+        const hd = world.humdinger;
+        hd.update(dt);
+        world.player.vx = 0;
+        if (hd.state === 'gone') {
+          mode = 'play';
+          showRadio(Game.texts.humdingerRadio);
+        }
         return;
       }
 
@@ -535,8 +657,34 @@ Game.screens.game = (function () {
         return;
       }
 
+      // Humdinger's scene starts when the hero (standing on the ground) reaches its spot.
+      const hd = world.humdinger;
+      if (hd && hd.state === 'wait' && p.onGround && p.x + p.w / 2 >= def.sceneCol * C.TILE) {
+        mode = 'scene';
+        hd.start();
+        radio = null;
+        message = null;
+        return;
+      }
+
+      // Glachka's hints
+      world.hints.forEach((g) => g.update(dt, p));
+
+      // Falling rocks
+      let hitByRock = false;
+      world.rocks.forEach((rock) => {
+        rock.update(dt, world);
+        if (rock.isDangerous() && p.invincible <= 0 && Game.physics.overlaps(p, rock)) {
+          hitByRock = true;
+          Game.effects.burst(world, rock.x + rock.w / 2, rock.y + rock.h / 2, '#8d7b68', 12, { speed: 200 });
+          rock.state = 'gone';
+          rock.timer = C.ROCK_RESPAWN_TIME;
+        }
+      });
+
       // Dangers
-      if (p.invincible <= 0 && Game.physics.touchesHazard(p, world.level)) hitDanger();
+      if (hitByRock) hitDanger();
+      else if (p.invincible <= 0 && Game.physics.touchesHazard(p, world.level)) hitDanger();
       else if (p.y > world.level.height + 100) fellOut();
 
       // Message timers
@@ -549,9 +697,12 @@ Game.screens.game = (function () {
     /** Draws the world, the HUD and the panels. */
     draw(ctx) {
       if (world.level.theme === 'beach') drawBeach(ctx);
+      else if (world.level.theme === 'cave') drawCave(ctx);
       else drawJungle(ctx);
 
       world.level.draw(ctx, camera);
+      world.movers.forEach((m) => m.draw(ctx, camera));
+      if (world.humdinger) world.humdinger.draw(ctx, camera);
       if (world.timi) world.timi.draw(ctx, camera);
       if (world.sign) world.sign.draw(ctx, camera);
       world.checkpoints.forEach((cp) => cp.draw(ctx, camera));
@@ -559,6 +710,9 @@ Game.screens.game = (function () {
       if (world.baby) world.baby.draw(ctx, camera);
       if (mode !== 'gameover') world.player.draw(ctx, camera);
       world.effects.forEach((e) => e.draw(ctx, camera));
+      world.rocks.forEach((r) => r.draw(ctx, camera));
+      if (world.level.theme === 'cave') drawDarkness(ctx);
+      world.hints.forEach((g) => g.draw(ctx, camera));   // after the darkness, so hints are easy to read
 
       Game.hud.draw(ctx, {
         player: world.player,

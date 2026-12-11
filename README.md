@@ -23,6 +23,7 @@ The pup calms the grumpy Spinosaurus and finally catches Humdinger to bring ever
 
 - 1 player. Choose one of 5 heroes.
 - After choosing a pup you start with a short **training** (Тренировка): learn to jump and use your ability. No timer, no lives lost. Reach the **КРАЙ** sign to start level 1.
+- When more levels are unlocked, choosing a pup opens the **level select** instead.
 - Run to the right, jump over gaps and avoid dangers like **lava pools**.
 - **Missions** (given by Райдър at the start of each level):
   - gather the **lost eggs** (counter in the HUD),
@@ -90,10 +91,13 @@ The pup calms the grumpy Spinosaurus and finally catches Humdinger to bring ever
 - Main menu, hero selection, mission screen, pause, win and game‑over screens.
 - HUD: hero, lives, coins, eggs, level, timer.
 - Paw blocks – hit them from below to get a coin, an egg or a badge.
+- **Глъчка** gives hints when you walk up to her.
+- **Moving platforms** (jungle) and **falling rocks** that shake before they drop (caves).
+- **Level select** with the best score (record) of every level.
 - **PAW Patrol badge** – a shield that saves you from one hit.
 - Checkpoints at the Triceratops.
 - Two boss fights: the Spinosaurus and Humdinger.
-- Progress is saved in the browser (localStorage).
+- Progress is saved in the browser (localStorage): unlocked levels and records.
 - No sound for now (planned for later).
 
 ## How to run / Стартиране

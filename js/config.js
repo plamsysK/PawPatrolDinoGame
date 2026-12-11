@@ -54,6 +54,12 @@ Game.config = {
   BADGE_SAFE_TIME: 1.5,  // seconds of safety after the badge saves you
   RADIO_TIME: 4.5,       // seconds Ryder's radio message stays on screen
 
+  // ---- Dangers and helpers (Phase 4) ----
+  ROCK_SHAKE_TIME: 0.7,  // a falling rock shakes this long before it drops
+  ROCK_RESPAWN_TIME: 3,  // seconds until a fallen rock hangs again
+  HINT_DISTANCE: 160,    // Glachka talks when the hero is this close (px)
+  SCENE_TIME: 3.5,       // length of the Humdinger scene (seconds)
+
   // Length of the fade between screens (seconds).
   FADE_TIME: 0.3,
 

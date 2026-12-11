@@ -5,6 +5,8 @@
     BabyDino   - the lost baby T. rex; touching it makes it follow you
     Timi       - the big orange T. rex at the finish; bring him the baby and the eggs
     EndSign    - the „КРАЙ“ sign at the end of the training level
+    Glachka    - the little red T. rex; gives a hint when the hero comes close
+    Humdinger  - the mayor with a bag of stolen eggs (short scene in level 2)
 
   All of them stand on the ground of the map block they were placed in.
   They face left, toward the hero who comes from the left.
@@ -165,5 +167,113 @@ Game.helpers = (function () {
       { size: 8, align: 'center', baseline: 'middle', color: '#3a1f04' });
   };
 
-  return { Checkpoint, BabyDino, Timi, EndSign };
+  // ---------- Glachka with a hint ----------
+
+  /** Glachka (the little red T. rex) on block (col,row); she says `text` when the hero is near. */
+  function Glachka(col, row, text) {
+    this.footX = col * T() + T() / 2;
+    this.footY = (row + 1) * T();
+    this.text = text;
+    this.near = false;      // set by game.js every frame
+    this.time = Math.random() * 2;
+  }
+
+  Glachka.prototype.update = function (dt, player) {
+    this.time += dt;
+    const dx = (player.x + player.w / 2) - this.footX;
+    this.near = Math.abs(dx) < Game.config.HINT_DISTANCE && Math.abs(player.y + player.h - this.footY) < 150;
+    this.facingLeft = dx < 0;
+  };
+
+  Glachka.prototype.draw = function (ctx, cam) {
+    const fx = this.footX - cam.x;
+    const fy = this.footY - cam.y;
+    const hop = -Math.abs(Math.sin(this.time * (this.near ? 6 : 2))) * (this.near ? 6 : 2);
+    drawStanding(ctx, 'glachka', fx, fy + hop, 80, this.facingLeft);
+
+    if (this.near) {
+      // speech bubble above her
+      const w = 300;
+      const lines = Math.ceil(this.text.length / 30);
+      const h = 34 + lines * 14;
+      const bx = Math.max(10, Math.min(Game.config.WIDTH - w - 10, fx - w / 2));
+      const by = fy - 96 - h;
+      Game.draw.panel(ctx, bx, by, w, h, '#fffaf0', '#d8402f', 3, 10);
+      ctx.fillStyle = '#fffaf0';
+      ctx.beginPath();                     // little tail pointing at her
+      ctx.moveTo(fx - 8, by + h - 2);
+      ctx.lineTo(fx + 8, by + h - 2);
+      ctx.lineTo(fx, by + h + 12);
+      ctx.fill();
+      Game.draw.text(ctx, Game.texts.glachkaName, bx + 12, by + 10, { size: 8, color: '#d8402f'});
+      Game.draw.wrapText(ctx, this.text, bx + 12, by + 26, w - 24, 14, { size: 8, color: '#2c3e70'});
+    } else {
+      // a small "?" shows she has something to say
+      Game.draw.text(ctx, '?', fx, fy - 96 + Math.sin(this.time * 3) * 3,
+        { size: 16, align: 'center', baseline: 'middle', color: '#ffd23f', outlineWidth: 2 });
+    }
+  };
+
+  // ---------- Mayor Humdinger (level 2 scene) ----------
+
+  /**
+   * Humdinger stands on block (col,row) with a bag of stolen eggs.
+   * When the scene starts he laughs, then runs away to the right.
+   */
+  function Humdinger(col, row) {
+    this.footX = col * T() + T() / 2;
+    this.footY = (row + 1) * T();
+    this.state = 'wait';    // 'wait' | 'laugh' | 'run' | 'gone'
+    this.time = 0;
+  }
+
+  Humdinger.prototype.update = function (dt) {
+    this.time += dt;
+    if (this.state === 'laugh' && this.time > 2.2) this.state = 'run';
+    if (this.state === 'run') {
+      this.footX += 360 * dt;
+      if (this.time > Game.config.SCENE_TIME) this.state = 'gone';
+    }
+  };
+
+  /** Starts the scene (laugh, then run away). */
+  Humdinger.prototype.start = function () {
+    this.state = 'laugh';
+    this.time = 0;
+  };
+
+  Humdinger.prototype.draw = function (ctx, cam) {
+    if (this.state === 'gone') return;
+    const fx = this.footX - cam.x;
+    const fy = this.footY - cam.y;
+    const bob = this.state === 'run' ? -Math.abs(Math.sin(this.time * 14)) * 8 : 0;
+
+    // He looks at the hero (left) and turns right to run away.
+    const faceLeft = this.state !== 'run';
+    // the bag of eggs on his back (drawn first, behind him)
+    const bagX = fx + (faceLeft ? 34 : -34);
+    const bagY = fy - 120 + bob;
+    ctx.fillStyle = '#8b5a2b';
+    ctx.strokeStyle = '#4e3012';
+    ctx.lineWidth = 3;
+    ctx.beginPath();
+    ctx.ellipse(bagX, bagY, 26, 32, -0.2, 0, Math.PI * 2);
+    ctx.fill();
+    ctx.stroke();
+    Game.items.drawIcon(ctx, 'egg', bagX - 8, bagY - 30, 18);
+    Game.items.drawIcon(ctx, 'egg', bagX + 8, bagY - 32, 16);
+
+    drawStanding(ctx, 'humdinger', fx, fy + bob, 170, faceLeft);
+
+    if (this.state === 'laugh') {
+      const w = 260;
+      const bx = Math.max(10, Math.min(Game.config.WIDTH - w - 10, fx - w / 2)); // stay on screen
+      const by = fy - 230;
+      Game.draw.panel(ctx, bx, by, w, 46, '#f3e9ff', '#5b3e9e', 3, 10);
+      Game.draw.wrapText(ctx, Game.texts.humdingerLine, bx + 12, by + 10, w - 24, 14,
+        { size: 8, color: '#3b2a6e'});
+    }
+  };
+
+  return { Checkpoint, BabyDino, Timi, EndSign, Glachka, Humdinger };
 })();

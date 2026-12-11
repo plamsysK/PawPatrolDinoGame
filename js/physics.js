@@ -17,12 +17,14 @@ Game.physics = {
    * Moves the body by its speed and stops it at solid blocks.
    * Sets body.onGround (standing on something), body.hitWall (bumped a side)
    * and body.bumped = { col, row } of a block hit from below with the head (or null).
+   * platforms (optional) = moving platforms [{ x, y, w }]; standing on one sets body.riding.
    */
-  moveAndCollide(body, level, dt) {
+  moveAndCollide(body, level, dt, platforms) {
     const T = Game.config.TILE;
     body.hitWall = false;
     body.onGround = false;
     body.bumped = null;
+    body.riding = null;
 
     // ---- Horizontal move ----
     body.x += body.vx * dt;
@@ -51,6 +53,7 @@ Game.physics = {
     }
 
     // ---- Vertical move ----
+    const oldY = body.y;
     body.y += body.vy * dt;
     const left = Math.floor(body.x / T);
     const right = Math.floor((body.x + body.w - 1) / T);
@@ -94,10 +97,27 @@ Game.physics = {
         }
       }
     }
+
+    // ---- Moving platforms (one-way: you can jump up through them) ----
+    // Land on a platform only when the feet were above its top before this move.
+    if (platforms && !body.onGround && body.vy >= 0) {
+      const oldFeet = oldY + body.h;
+      const feet = body.y + body.h;
+      for (const p of platforms) {
+        const overX = body.x + body.w > p.x + 4 && body.x < p.x + p.w - 4;
+        if (overX && oldFeet <= p.y + 2 && feet >= p.y - 1) {
+          body.y = p.y - body.h;
+          body.vy = 0;
+          body.onGround = true;
+          body.riding = p;   // game.js moves the body together with the platform
+          break;
+        }
+      }
+    }
   },
 
   /**
-   * Returns the danger the body touches: lava (L) or sea water (W), else null.
+   * Returns the danger the body touches: lava (L), sea water (W) or a thorn bush (X), else null.
    * Only the lower part of the block counts, so the very top of the wave is safe.
    */
   touchesHazard(body, level) {
@@ -109,7 +129,7 @@ Game.physics = {
     for (let row = r0; row <= r1; row++) {
       for (let col = c0; col <= c1; col++) {
         const ch = level.get(col, row);
-        if ((ch === 'L' || ch === 'W') && body.y + body.h > row * T + 16) return ch;
+        if ((ch === 'L' || ch === 'W' || ch === 'X') && body.y + body.h > row * T + 16) return ch;
       }
     }
     return null;
