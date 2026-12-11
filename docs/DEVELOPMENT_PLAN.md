@@ -14,7 +14,7 @@
 |--------|--------|
 | HTML5 Canvas 2D | Simple, fast, works in every browser. |
 | Plain JavaScript (classic `<script>` tags) | No build tools. Works on GitHub Pages and when `index.html` is opened directly. |
-| Fixed internal resolution **960×540**, shown at 80% of the window size | Sharper picture on normal monitors (`DISPLAY_SCALE` in config.js). |
+| Game coordinates **960×540**, canvas drawn at full screen resolution (devicePixelRatio), 80% of the window | Sharp text and images on any monitor; `DISPLAY_SCALE` in config.js sets the size. |
 | Tile size **48 px** | Fits the 256 px sprites when drawn at ~72–96 px. |
 | Levels as text maps | Easy to read and edit by hand. |
 | localStorage | Saves unlocked levels and best score. |
@@ -32,9 +32,11 @@ js/
   draw.js            Drawing helpers: outlined pixel text, panels, bones, paw prints
   texts.js           All Bulgarian texts in one place
   characters.js      Hero stats and abilities
+  tiles.js           Level map (Game.Level) + drawing of blocks: ground, stone, cracked rock, lava
   physics.js         Gravity and tile collisions
   camera.js          Side-scrolling camera
   player.js          Player movement, jump, abilities
+  effects.js         Particles, water drops, net, dino-call wave
   entities/
     hazards.js       Lava pools, fire, falling rocks, thorn bushes
     items.js         Paw coin, egg, badge, paw block
@@ -42,11 +44,11 @@ js/
     spinosaurus.js   Boss 1 (level 4)
     humdinger.js     Boss 2 – final boss (level 5)
   levels/
+    test.js          Training level (Phase 2)
     level1.js … level5.js   Text maps + mission settings
   screens/
     menu.js          Main menu (uses backgrounds/menu.jpg)
     select.js        Hero selection (5 cards with stats)
-    placeholder.js   Temporary "coming soon" screen (Phase 1 only)
     mission.js       Ryder gives the mission
     game.js          Gameplay + HUD
     pause.js, win.js, gameover.js
@@ -65,12 +67,13 @@ Every file starts with a header comment. Every function has a short comment.
 - [x] Hero selection screen with 5 cards (name, speed, jump, ability).
 - [x] Retro pixel font.
 
-### Phase 2 – Player and physics
-- [ ] Running, jumping, gravity, tile collisions.
-- [ ] Bounce/squash animation (only one pose per hero).
-- [ ] Flip the sprite left/right.
-- [ ] Side-scrolling camera.
-- [ ] 5 special abilities (water, net, shovel, glide, roar).
+### Phase 2 – Player and physics ✔ done
+- [x] Running, jumping, gravity, tile collisions.
+- [x] Bounce/squash animation (only one pose per hero).
+- [x] Flip the sprite left/right.
+- [x] Side-scrolling camera.
+- [x] 5 special abilities (water, net, shovel, glide, dino call).
+- [x] Training level with gaps, platforms, lava and cracked rocks.
 
 ### Phase 3 – Level 1 (Плажът)
 - [ ] Tiles drawn in code: grass ground, stone, cracked rock, paw block.

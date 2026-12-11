@@ -22,6 +22,27 @@ Game.config = {
   // Longest time step allowed per frame (seconds). Avoids huge jumps after a lag.
   MAX_DT: 1 / 20,
 
+  // ---- World and physics ----
+  TILE: 48,              // size of one level block in pixels
+  GRAVITY: 1800,         // downward acceleration (px/s²)
+  MAX_FALL_SPEED: 900,   // fastest falling speed (px/s)
+
+  // ---- Player ----
+  PLAYER_W: 44,          // collision box width (smaller than the picture)
+  PLAYER_H: 60,          // collision box height
+  PLAYER_DRAW: 96,       // size the hero picture is drawn at
+  RUN_SPEED_BASE: 200,   // run speed = base + stat * per-point (stat 1..4)
+  RUN_SPEED_PER_POINT: 40,
+  JUMP_SPEED_BASE: 560,  // jump speed = base + stat * per-point (stat 1..4)
+  JUMP_SPEED_PER_POINT: 50,
+  ACCELERATION: 2200,    // how fast the hero speeds up (px/s²)
+  FRICTION: 2600,        // how fast the hero slows down on the ground (px/s²)
+  JUMP_CUT: 0.45,        // releasing jump early keeps this share of the upward speed
+  COYOTE_TIME: 0.1,      // jump still allowed this long after leaving a ledge (s)
+  JUMP_BUFFER: 0.1,      // a jump pressed this early before landing still counts (s)
+  GLIDE_FALL_SPEED: 90,  // Skye's max falling speed while gliding (px/s)
+  LAVA_COOL_TIME: 6,     // seconds cooled lava stays solid stone
+
   // Length of the fade between screens (seconds).
   FADE_TIME: 0.3,
 

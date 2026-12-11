@@ -20,9 +20,11 @@ Game.texts = {
   selectHint: '< > ИЗБОР   ENTER ПОТВЪРДИ   ESC НАЗАД',
   back: '< НАЗАД',
 
-  // Temporary screen until gameplay is ready (Phase 2–3)
-  comingSoonTitle: 'МИСИЯТА ЗАПОЧВА СКОРО...',
-  comingSoonReady: 'е готов за мисия!',
-  comingSoonReadyFemale: 'е готова за мисия!',
-  comingSoonHint: 'ESC - ОБРАТНО КЪМ ИЗБОРА'
+  // Gameplay (test level in Phase 2)
+  testLevelName: 'ТРЕНИРОВКА',
+  gameHint: '< > ХОДИ   SPACE СКОК   X УМЕНИЕ   ESC НАЗАД',
+  ouch: 'ОХ! ОПИТАЙ ПАК!',
+  testEnd: 'КРАЙ',
+  testDone: 'БРАВО! ТРЕНИРОВКАТА Е ГОТОВА!',
+  abilityReady: 'УМЕНИЕ'
 };

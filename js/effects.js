@@ -1,0 +1,202 @@
+/*
+  effects.js
+  Short-lived things that fly or grow on screen:
+    Particle  - small square (dust, steam, rock pieces, sparkles)
+    WaterDrop - Marshall's water; cools lava into stone
+    Net       - Chase's net; flies forward (catches eggs / slows bosses later)
+    DinoCall  - Rex's dino call; a growing wave that breaks cracked rocks
+
+  Every effect has:
+    update(dt, world) -> returns false when the effect is finished
+    draw(ctx, camera)
+  "world" is the game screen state: { level, player, addEffect, burst }.
+*/
+
+Game.effects = (function () {
+  const T = () => Game.config.TILE;
+
+  // ---------- Particle ----------
+
+  /** A small square that flies, falls and fades out. */
+  function Particle(x, y, vx, vy, color, size, life, gravity) {
+    this.x = x; this.y = y;
+    this.vx = vx; this.vy = vy;
+    this.color = color;
+    this.size = size;
+    this.life = life;
+    this.maxLife = life;
+    this.gravity = gravity;
+  }
+
+  Particle.prototype.update = function (dt) {
+    this.vy += this.gravity * dt;
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+    this.life -= dt;
+    return this.life > 0;
+  };
+
+  Particle.prototype.draw = function (ctx, cam) {
+    ctx.globalAlpha = Math.max(0, this.life / this.maxLife);
+    ctx.fillStyle = this.color;
+    ctx.fillRect(Math.round(this.x - cam.x), Math.round(this.y - cam.y), this.size, this.size);
+    ctx.globalAlpha = 1;
+  };
+
+  /**
+   * Creates "count" particles flying out from (x,y).
+   * options: speed, size, life, gravity, up (extra upward push)
+   */
+  function burst(world, x, y, color, count, options) {
+    const o = Object.assign({ speed: 150, size: 6, life: 0.5, gravity: 600, up: 80 }, options);
+    for (let i = 0; i < count; i++) {
+      const angle = Math.random() * Math.PI * 2;
+      const speed = o.speed * (0.4 + Math.random() * 0.6);
+      world.addEffect(new Particle(x, y,
+        Math.cos(angle) * speed, Math.sin(angle) * speed - o.up,
+        color, o.size, o.life * (0.6 + Math.random() * 0.4), o.gravity));
+    }
+  }
+
+  // ---------- Marshall: water drop ----------
+
+  /** One drop of water. Cools lava it touches; splashes on solid blocks. */
+  function WaterDrop(x, y, vx, vy) {
+    this.x = x; this.y = y;
+    this.vx = vx; this.vy = vy;
+    this.life = 0.9;
+  }
+
+  WaterDrop.prototype.update = function (dt, world) {
+    this.vy += 900 * dt;
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+    this.life -= dt;
+
+    const col = Math.floor(this.x / T());
+    const row = Math.floor(this.y / T());
+    const tile = world.level.get(col, row);
+
+    if (tile === 'L') {
+      // Hiss! Lava turns into stone, with a puff of steam.
+      if (world.level.coolLava(col, row)) {
+        burst(world, this.x, row * T(), '#e8e8e8', 8, { speed: 80, gravity: -200, life: 0.7, up: 40 });
+      }
+      return false;
+    }
+    if (world.level.isSolid(col, row)) {
+      burst(world, this.x, this.y, '#7fd3ff', 3, { speed: 90, size: 4, life: 0.3 });
+      return false;
+    }
+    return this.life > 0;
+  };
+
+  WaterDrop.prototype.draw = function (ctx, cam) {
+    ctx.fillStyle = '#4fb3ff';
+    ctx.fillRect(Math.round(this.x - cam.x) - 4, Math.round(this.y - cam.y) - 4, 8, 8);
+    ctx.fillStyle = '#d6f0ff';
+    ctx.fillRect(Math.round(this.x - cam.x) - 2, Math.round(this.y - cam.y) - 3, 3, 3);
+  };
+
+  // ---------- Chase: net ----------
+
+  /** A spinning net that flies forward and drops when it hits a wall. */
+  function Net(x, y, dir) {
+    this.x = x; this.y = y;
+    this.vx = dir * 520;
+    this.vy = -60;
+    this.angle = 0;
+    this.life = 0.8;
+    this.dropped = false;
+  }
+
+  Net.prototype.update = function (dt, world) {
+    this.life -= dt;
+    this.angle += dt * 10;
+    if (this.dropped) this.vy += 1200 * dt;    // falls after hitting something
+    else this.vy += 150 * dt;                  // flies almost straight
+    this.x += this.vx * dt;
+    this.y += this.vy * dt;
+
+    const col = Math.floor(this.x / T());
+    const row = Math.floor(this.y / T());
+    if (!this.dropped && world.level.isSolid(col, row)) {
+      this.dropped = true;
+      this.vx = -this.vx * 0.2;
+      this.life = Math.min(this.life, 0.4);
+    }
+    return this.life > 0;
+  };
+
+  Net.prototype.draw = function (ctx, cam) {
+    const x = this.x - cam.x;
+    const y = this.y - cam.y;
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, this.life * 4);
+    ctx.translate(x, y);
+    ctx.rotate(this.angle);
+    // rope grid
+    ctx.strokeStyle = '#f2e6c9';
+    ctx.lineWidth = 2;
+    for (let i = -12; i <= 12; i += 6) {
+      ctx.beginPath(); ctx.moveTo(i, -14); ctx.lineTo(i, 14); ctx.stroke();
+      ctx.beginPath(); ctx.moveTo(-14, i); ctx.lineTo(14, i); ctx.stroke();
+    }
+    // blue rim
+    ctx.strokeStyle = '#2f6fd0';
+    ctx.lineWidth = 4;
+    ctx.strokeRect(-15, -15, 30, 30);
+    ctx.restore();
+  };
+
+  // ---------- Rex: dino call ----------
+
+  /** A growing wave around Rex. Breaks cracked rocks that it reaches. */
+  function DinoCall(x, y) {
+    this.x = x; this.y = y;
+    this.radius = 10;
+    this.maxRadius = 170;
+    this.time = 0;
+  }
+
+  DinoCall.prototype.update = function (dt, world) {
+    this.time += dt;
+    this.radius += 340 * dt;
+
+    // Break every cracked rock whose center is inside the wave.
+    const size = T();
+    const c0 = Math.floor((this.x - this.radius) / size);
+    const c1 = Math.floor((this.x + this.radius) / size);
+    const r0 = Math.floor((this.y - this.radius) / size);
+    const r1 = Math.floor((this.y + this.radius) / size);
+    for (let row = r0; row <= r1; row++) {
+      for (let col = c0; col <= c1; col++) {
+        const cx = col * size + size / 2;
+        const cy = row * size + size / 2;
+        if (Math.hypot(cx - this.x, cy - this.y) <= this.radius && world.level.breakRock(col, row)) {
+          burst(world, cx, cy, '#a08a6e', 12, { speed: 220 });
+        }
+      }
+    }
+    return this.radius < this.maxRadius;
+  };
+
+  DinoCall.prototype.draw = function (ctx, cam) {
+    const fade = 1 - this.radius / this.maxRadius;
+    ctx.save();
+    ctx.globalAlpha = Math.max(0, fade);
+    ctx.lineWidth = 6;
+    ctx.strokeStyle = '#7ad957';
+    ctx.beginPath();
+    ctx.arc(this.x - cam.x, this.y - cam.y, this.radius, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.lineWidth = 3;
+    ctx.strokeStyle = '#ffd23f';
+    ctx.beginPath();
+    ctx.arc(this.x - cam.x, this.y - cam.y, this.radius * 0.7, 0, Math.PI * 2);
+    ctx.stroke();
+    ctx.restore();
+  };
+
+  return { Particle, WaterDrop, Net, DinoCall, burst };
+})();

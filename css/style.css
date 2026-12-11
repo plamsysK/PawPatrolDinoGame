@@ -1,7 +1,8 @@
 /*
   Page styles.
-  The canvas keeps its internal size (960x540). JavaScript (main.js) sets its
-  CSS size (80% of the window, see DISPLAY_SCALE) while keeping the 16:9 shape.
+  The game draws in 960x540 coordinates. JavaScript (main.js) sets the CSS size
+  of the canvas (80% of the window, see DISPLAY_SCALE, keeping 16:9) and gives it
+  the same number of real pixels, so nothing is stretched and text stays sharp.
 */
 
 /* Remove default spacing and hide scrollbars */
@@ -21,11 +22,9 @@ body {
   justify-content: center;
 }
 
-/* Sharp, retro pixels when the canvas is scaled up */
+/* The game canvas (drawn at full screen resolution, no CSS stretching) */
 #game {
   display: block;
-  image-rendering: pixelated;
-  image-rendering: crisp-edges;
   background: #000;
   touch-action: none; /* avoid scrolling/zooming on touch screens */
   cursor: default;

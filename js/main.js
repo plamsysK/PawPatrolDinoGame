@@ -1,7 +1,7 @@
 /*
   main.js
   Starts the game:
-   1. sets up the canvas and scales it to the window,
+   1. sets up the canvas at full screen resolution and fits it to the window,
    2. waits for the pixel font and all images (shows a loading bar),
    3. runs the game loop (update + draw ~60 times per second),
    4. switches between screens with a short fade.
@@ -22,13 +22,35 @@
   let loading = true;         // true until font + images are ready
   let lastTime = 0;           // timestamp of the previous frame (ms)
 
-  /** Scales the canvas with CSS so it fits the window and keeps 16:9. */
+  /**
+   * Sizes the canvas to fit the window (16:9) and keeps it sharp.
+   *
+   * The canvas gets as many real pixels as it covers on the screen
+   * (including Windows display scaling, devicePixelRatio). All drawing code
+   * still uses 960x540 coordinates: a transform scales them up, so text and
+   * images are drawn at full resolution instead of being stretched (blurry).
+   */
   function resize() {
     // Largest scale that fits the window, then reduced by DISPLAY_SCALE (0.8 = 20% smaller).
     const fit = Math.min(window.innerWidth / C.WIDTH, window.innerHeight / C.HEIGHT);
     const scale = fit * C.DISPLAY_SCALE;
-    canvas.style.width = Math.floor(C.WIDTH * scale) + 'px';
-    canvas.style.height = Math.floor(C.HEIGHT * scale) + 'px';
+    const cssWidth = Math.floor(C.WIDTH * scale);
+    const cssHeight = Math.floor(C.HEIGHT * scale);
+    canvas.style.width = cssWidth + 'px';
+    canvas.style.height = cssHeight + 'px';
+
+    // Real pixel size of the canvas (setting it also clears the drawing state).
+    const dpr = window.devicePixelRatio || 1;
+    canvas.width = Math.round(cssWidth * dpr);
+    canvas.height = Math.round(cssHeight * dpr);
+
+    // Map the 960x540 game coordinates onto the real pixels.
+    ctx.setTransform(canvas.width / C.WIDTH, 0, 0, canvas.height / C.HEIGHT, 0, 0);
+    ctx.imageSmoothingEnabled = true;
+    ctx.imageSmoothingQuality = 'high';
+
+    // Changing the canvas size clears it: redraw at once to avoid a black flash.
+    render();
   }
 
   /**
@@ -70,25 +92,31 @@
       { size: 16, align: 'center' });
   }
 
+  /** Draws the current state (loading bar or screen + fade). No game logic here. */
+  function render() {
+    if (loading) {
+      drawLoading();
+    } else if (currentScreen) {
+      currentScreen.draw(ctx);
+      // Fade-in after a screen change
+      if (fade > 0) {
+        ctx.fillStyle = 'rgba(0,0,0,' + fade + ')';
+        ctx.fillRect(0, 0, C.WIDTH, C.HEIGHT);
+      }
+    }
+  }
+
   /** One frame of the game loop. */
   function frame(now) {
     // Time since the last frame, limited so a lag spike does not break physics.
     const dt = Math.min((now - lastTime) / 1000, C.MAX_DT);
     lastTime = now;
 
-    if (loading) {
-      drawLoading();
-    } else if (currentScreen) {
+    if (!loading && currentScreen) {
       currentScreen.update(dt);
-      currentScreen.draw(ctx);
-
-      // Fade-in after a screen change
-      if (fade > 0) {
-        ctx.fillStyle = 'rgba(0,0,0,' + fade + ')';
-        ctx.fillRect(0, 0, C.WIDTH, C.HEIGHT);
-        fade = Math.max(0, fade - dt / C.FADE_TIME);
-      }
+      fade = Math.max(0, fade - dt / C.FADE_TIME);
     }
+    render();
 
     Game.input.endFrame();
     requestAnimationFrame(frame);

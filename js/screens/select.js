@@ -54,8 +54,8 @@ Game.screens.select = (function () {
   function confirm() {
     const hero = Game.characters[selected];
     saveSelection(hero.id);
-    // Phase 1: a placeholder screen. Later this opens Ryder's mission screen.
-    Game.changeScreen('placeholder', { hero });
+    // Phase 2: opens the training level. Later this opens Ryder's mission screen.
+    Game.changeScreen('game', { hero });
   }
 
   /** Draws the jungle-style frame and blue background. */
@@ -113,10 +113,9 @@ Game.screens.select = (function () {
   function drawCard(ctx, hero, i, isSelected) {
     const r = cardRect(i);
     const C = Game.config.COLORS;
-    // The selected card floats up and down a little.
-    const lift = isSelected ? -6 + Math.sin(time * 4) * 3 : 0;
+    // Cards stay still; the selected one is shown by its border and tag.
     const x = r.x;
-    const y = r.y + lift;
+    const y = r.y;
 
     // Card body
     Game.draw.panel(ctx, x, y, r.w, r.h, hero.colorLight, hero.color, 4, 10);
