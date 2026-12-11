@@ -21,7 +21,7 @@ Game.screens.select = (function () {
   const BACK_BUTTON = { x: 24, y: 20, w: 120, h: 30 };
 
   let selected = 0; // index into Game.characters
-  let time = 0;     // seconds since the screen opened (animations)
+  let time = 0;     // seconds since the screen opened (moving border)
 
   /** Returns the rectangle of card number i. */
   function cardRect(i) {
@@ -129,9 +129,8 @@ Game.screens.select = (function () {
     Game.draw.text(ctx, hero.name, x + r.w / 2, y + 18,
       { size: 16, align: 'center', baseline: 'middle', outlineWidth: 2 });
 
-    // Hero picture (gentle bounce when selected)
-    const bounce = isSelected ? Math.abs(Math.sin(time * 6)) * -6 : 0;
-    Game.assets.drawImage(ctx, hero.image, x + (r.w - 128) / 2, y + 38 + bounce, 128, 128);
+    // Hero picture (still, no bouncing)
+    Game.assets.drawImage(ctx, hero.image, x + (r.w - 128) / 2, y + 38, 128, 128);
 
     // Stats panel (darker band)
     const statsY = y + 172;
@@ -154,13 +153,13 @@ Game.screens.select = (function () {
     Game.draw.text(ctx, hero.ability.name, x + r.w / 2, y + r.h - 16,
       { size: 8, align: 'center', baseline: 'middle', color: C.outline });
 
-    // Highlight for the selected card: animated dashed yellow border + tag
+    // Highlight for the selected card: moving dashed yellow border + tag
     if (isSelected) {
       ctx.save();
       ctx.strokeStyle = C.yellow;
       ctx.lineWidth = 4;
       ctx.setLineDash([12, 8]);
-      ctx.lineDashOffset = -time * 30;
+      ctx.lineDashOffset = -time * 30; // the dashes run around the card
       Game.draw.roundRectPath(ctx, x - 7, y - 7, r.w + 14, r.h + 14, 14);
       ctx.stroke();
       ctx.restore();
