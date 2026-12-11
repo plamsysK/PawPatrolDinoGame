@@ -25,9 +25,11 @@ If an image is missing, the game draws a simple placeholder instead.
 | helpers/glachka.png | Глъчка (Rhubarb) – hints |
 | helpers/baby-trex.png | Lost baby dino (rescue target) |
 | helpers/triceratops.png | Triceratops – friendly checkpoint |
+| enemies/humdinger.png | Кмета Хъмдинджър – final boss (as tall as Тими) |
 | backgrounds/menu.jpg | Main menu |
 
-The files in this folder (Cyrillic names, 1024 px) are the **originals**.
+The files in this folder (Cyrillic names) are the **originals**.
+Note: Хъмдингър.png is really a WebP file (saved from the web); it was converted for the game.
 The game uses the 256 px copies in the subfolders.
 
 ## Still needed ✘
@@ -35,7 +37,6 @@ The game uses the 256 px copies in the subfolders.
 | File | Size | Description |
 |------|------|-------------|
 | enemies/spinosaurus.png | 512×512 | Grumpy Spinosaurus – boss of level 4 |
-| enemies/humdinger.png | 256×256 | Mayor Humdinger – final boss (purple suit, top hat) |
 | backgrounds/level1.png | 1344×756 | Плажът – beach |
 | backgrounds/level2.png | 1344×756 | Джунглата – jungle |
 | backgrounds/level3.png | 1344×756 | Пещерите – caves |
