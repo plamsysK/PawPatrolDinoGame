@@ -1,0 +1,39 @@
+/*
+  Page styles.
+  The canvas keeps its internal size (960x540). JavaScript (main.js) sets its
+  CSS size so it fills the window while keeping the 16:9 shape.
+*/
+
+/* Remove default spacing and hide scrollbars */
+html,
+body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  overflow: hidden;
+  background: #111;
+}
+
+/* Center the canvas both ways */
+body {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Sharp, retro pixels when the canvas is scaled up */
+#game {
+  display: block;
+  image-rendering: pixelated;
+  image-rendering: crisp-edges;
+  background: #000;
+  touch-action: none; /* avoid scrolling/zooming on touch screens */
+  cursor: default;
+}
+
+/* Message for browsers without JavaScript */
+noscript {
+  color: #fff;
+  font-family: sans-serif;
+  font-size: 20px;
+}

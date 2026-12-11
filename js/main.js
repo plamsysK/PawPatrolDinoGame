@@ -1,0 +1,120 @@
+/*
+  main.js
+  Starts the game:
+   1. sets up the canvas and scales it to the window,
+   2. waits for the pixel font and all images (shows a loading bar),
+   3. runs the game loop (update + draw ~60 times per second),
+   4. switches between screens with a short fade.
+
+  Every screen is an object with three functions:
+    enter(data)  - called once when the screen opens
+    update(dt)   - game logic, dt = seconds since the last frame
+    draw(ctx)    - draws the screen on the canvas
+*/
+
+(function () {
+  const C = Game.config;
+  const canvas = document.getElementById('game');
+  const ctx = canvas.getContext('2d');
+
+  let currentScreen = null;   // the active screen object
+  let fade = 0;               // 1 = fully black, 0 = no fade
+  let loading = true;         // true until font + images are ready
+  let lastTime = 0;           // timestamp of the previous frame (ms)
+
+  /** Scales the canvas with CSS so it fits the window and keeps 16:9. */
+  function resize() {
+    const scale = Math.min(window.innerWidth / C.WIDTH, window.innerHeight / C.HEIGHT);
+    canvas.style.width = Math.floor(C.WIDTH * scale) + 'px';
+    canvas.style.height = Math.floor(C.HEIGHT * scale) + 'px';
+  }
+
+  /**
+   * Opens another screen by name (see Game.screens) and passes it data.
+   * A quick fade-in hides the switch.
+   */
+  Game.changeScreen = function (name, data) {
+    const screen = Game.screens[name];
+    if (!screen) {
+      console.error('Unknown screen:', name);
+      return;
+    }
+    currentScreen = screen;
+    fade = 1;
+    Game.setCursor('default');
+    screen.enter(data);
+  };
+
+  /** Changes the mouse cursor over the canvas ('default' or 'pointer'). */
+  Game.setCursor = function (cursor) {
+    if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor;
+  };
+
+  /** Draws the loading bar while the font and images are loading. */
+  function drawLoading() {
+    ctx.fillStyle = '#1d2b53';
+    ctx.fillRect(0, 0, C.WIDTH, C.HEIGHT);
+    const barW = 400;
+    const barX = (C.WIDTH - barW) / 2;
+    const barY = C.HEIGHT / 2;
+    ctx.fillStyle = '#000';
+    ctx.fillRect(barX, barY, barW, 20);
+    ctx.fillStyle = C.COLORS.yellow;
+    ctx.fillRect(barX, barY, barW * Game.assets.progress, 20);
+    ctx.strokeStyle = '#fff';
+    ctx.lineWidth = 2;
+    ctx.strokeRect(barX, barY, barW, 20);
+    Game.draw.text(ctx, Game.texts.loading, C.WIDTH / 2, barY - 30,
+      { size: 16, align: 'center' });
+  }
+
+  /** One frame of the game loop. */
+  function frame(now) {
+    // Time since the last frame, limited so a lag spike does not break physics.
+    const dt = Math.min((now - lastTime) / 1000, C.MAX_DT);
+    lastTime = now;
+
+    if (loading) {
+      drawLoading();
+    } else if (currentScreen) {
+      currentScreen.update(dt);
+      currentScreen.draw(ctx);
+
+      // Fade-in after a screen change
+      if (fade > 0) {
+        ctx.fillStyle = 'rgba(0,0,0,' + fade + ')';
+        ctx.fillRect(0, 0, C.WIDTH, C.HEIGHT);
+        fade = Math.max(0, fade - dt / C.FADE_TIME);
+      }
+    }
+
+    Game.input.endFrame();
+    requestAnimationFrame(frame);
+  }
+
+  /** Waits for the pixel font. Gives up after 3 seconds (e.g. offline). */
+  function loadFont() {
+    if (!document.fonts || !document.fonts.load) return Promise.resolve();
+    const fontLoad = document.fonts.load('16px "Press Start 2P"', 'АБВ');
+    const timeout = new Promise((resolve) => setTimeout(resolve, 3000));
+    return Promise.race([fontLoad, timeout]).catch(() => {});
+  }
+
+  /** Entry point. */
+  function start() {
+    resize();
+    window.addEventListener('resize', resize);
+    Game.input.init(canvas);
+
+    // Start the loop right away so the loading bar is visible.
+    lastTime = performance.now();
+    requestAnimationFrame(frame);
+
+    Promise.all([loadFont(), Game.assets.loadAll()]).then(() => {
+      loading = false;
+      Game.changeScreen('menu');
+    });
+  }
+
+  start();
+})();

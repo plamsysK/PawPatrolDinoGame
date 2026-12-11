@@ -46,13 +46,13 @@ The pup calms the grumpy Spinosaurus and finally catches Humdinger to bring ever
 
 ### Playable / Играеми
 
-| Hero | Speed | Jump | Special ability (X) |
-|------|-------|------|---------------------|
-| **Маршал** | ●●●○ | ●●●○ | **Водна струя** – cools lava into stone for a while and puts out fires |
-| **Чейс** | ●●●● | ●●●○ | **Мрежа** – throws a net that slows down a boss and grabs far‑away eggs |
-| **Ръбъл** | ●●○○ | ●●○○ | **Лопата** – breaks rocks and digs out hidden eggs |
-| **Скай** | ●●●○ | ●●●● | **Полет** – double jump and slow gliding over lava |
-| **Глъчка** | ●●○○ | ●●●○ | **Рев** – a loud roar that breaks cracked rocks and stuns a boss |
+| Hero | Speed | Jump | Skill | Special ability (X) |
+|------|-------|------|-------|---------------------|
+| **Маршал** | ●●●○ | ●●●○ | ●●●○ | **Водна струя** – cools lava into stone for a while and puts out fires |
+| **Чейс** | ●●●● | ●●●○ | ●●●○ | **Мрежа** – throws a net that slows down a boss and grabs far‑away eggs |
+| **Ръбъл** | ●●○○ | ●●○○ | ●●●● | **Лопата** – breaks rocks and digs out hidden eggs |
+| **Скай** | ●●●○ | ●●●● | ●●●○ | **Полет** – double jump and slow gliding over lava |
+| **Глъчка** | ●●○○ | ●●●○ | ●●●● | **Рев** – a loud roar that breaks cracked rocks and stuns a boss |
 
 ### Helpers / Помощници
 

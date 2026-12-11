@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<!--
+  Пес Патрул: Дино филмът – Играта
+  Main page of the game. It holds one <canvas> where the whole game is drawn.
+  Scripts are plain (classic) <script> tags, so the game works on GitHub Pages
+  and also when index.html is opened directly from disk (no build, no server).
+-->
+<html lang="bg">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Пес Патрул: Дино филмът – Играта</title>
+
+  <!-- Retro pixel font with Cyrillic support (Press Start 2P, Google Fonts, OFL licence) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap&subset=cyrillic" rel="stylesheet">
+
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- The game is drawn here. Internal size 960x540, scaled with CSS to fit the window. -->
+  <canvas id="game" width="960" height="540" aria-label="Игра Пес Патрул"></canvas>
+
+  <!-- Shown only if JavaScript is disabled -->
+  <noscript>Моля, включете JavaScript, за да играете.</noscript>
+
+  <!-- Load order matters: shared modules first, screens next, main.js last. -->
+  <script src="js/config.js"></script>
+  <script src="js/texts.js"></script>
+  <script src="js/characters.js"></script>
+  <script src="js/input.js"></script>
+  <script src="js/assets.js"></script>
+  <script src="js/draw.js"></script>
+  <script src="js/screens/menu.js"></script>
+  <script src="js/screens/select.js"></script>
+  <script src="js/screens/placeholder.js"></script>
+  <script src="js/main.js"></script>
+</body>
+</html>

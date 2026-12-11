@@ -27,8 +27,9 @@ css/style.css
 js/
   main.js            Game loop (update + draw), screen manager
   config.js          Constants: sizes, gravity, speeds
-  input.js           Keyboard input
+  input.js           Keyboard + mouse/touch input (actions: left, right, jump, confirm, back…)
   assets.js          Image loading + fallback placeholders
+  draw.js            Drawing helpers: outlined pixel text, panels, bones, paw prints
   texts.js           All Bulgarian texts in one place
   characters.js      Hero stats and abilities
   physics.js         Gravity and tile collisions
@@ -45,6 +46,7 @@ js/
   screens/
     menu.js          Main menu (uses backgrounds/menu.jpg)
     select.js        Hero selection (5 cards with stats)
+    placeholder.js   Temporary "coming soon" screen (Phase 1 only)
     mission.js       Ryder gives the mission
     game.js          Gameplay + HUD
     pause.js, win.js, gameover.js
@@ -55,13 +57,13 @@ Every file starts with a header comment. Every function has a short comment.
 
 ## 4. Phases
 
-### Phase 1 – Engine and menus
-- [ ] `index.html`, canvas scaling, game loop.
-- [ ] Image loader with placeholder drawings for missing images.
-- [ ] Keyboard input.
-- [ ] Main menu with the main screen image and a clickable „СТАРТ“.
-- [ ] Hero selection screen with 5 cards (name, speed, jump, ability).
-- [ ] Retro pixel font.
+### Phase 1 – Engine and menus ✔ done
+- [x] `index.html`, canvas scaling, game loop.
+- [x] Image loader with placeholder drawings for missing images.
+- [x] Keyboard input.
+- [x] Main menu with the main screen image and a clickable „СТАРТ“.
+- [x] Hero selection screen with 5 cards (name, speed, jump, ability).
+- [x] Retro pixel font.
 
 ### Phase 2 – Player and physics
 - [ ] Running, jumping, gravity, tile collisions.

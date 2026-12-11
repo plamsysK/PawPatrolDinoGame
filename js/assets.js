@@ -1,0 +1,103 @@
+/*
+  assets.js
+  Loads all images before the game starts.
+  If an image is missing or fails to load, the game keeps working:
+  drawImage() draws a simple colored placeholder instead.
+*/
+
+Game.assets = (function () {
+  // Name -> file path. Add new images here.
+  const MANIFEST = {
+    // Playable heroes
+    marshall: 'images/characters/marshall.png',
+    chase: 'images/characters/chase.png',
+    rubble: 'images/characters/rubble.png',
+    skye: 'images/characters/skye.png',
+    glachka: 'images/characters/glachka.png',
+
+    // Helpers
+    ryder: 'images/helpers/ryder.png',
+    timi: 'images/helpers/timi.png',
+    rex: 'images/helpers/rex.png',
+    babyTrex: 'images/helpers/baby-trex.png',
+    triceratops: 'images/helpers/triceratops.png',
+
+    // Backgrounds
+    menu: 'images/backgrounds/menu.jpg'
+  };
+
+  const images = {};   // loaded images by name (null if missing)
+
+  /** Loads one image. Always resolves: a failed image is stored as null. */
+  function loadOne(name, src) {
+    return new Promise((resolve) => {
+      const img = new Image();
+      img.onload = () => { images[name] = img; resolve(); };
+      img.onerror = () => {
+        console.warn('Missing image:', src);
+        images[name] = null;
+        resolve();
+      };
+      img.src = src;
+    });
+  }
+
+  /** Draws a simple box with the first letter, used when an image is missing. */
+  function drawPlaceholder(ctx, name, x, y, w, h) {
+    ctx.save();
+    ctx.fillStyle = '#8a8a8a';
+    ctx.strokeStyle = '#333';
+    ctx.lineWidth = 2;
+    ctx.fillRect(x, y, w, h);
+    ctx.strokeRect(x, y, w, h);
+    ctx.fillStyle = '#fff';
+    ctx.font = Math.floor(Math.min(w, h) / 3) + 'px ' + Game.config.FONT_FAMILY;
+    ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
+    ctx.fillText(name.charAt(0).toUpperCase(), x + w / 2, y + h / 2);
+    ctx.restore();
+  }
+
+  return {
+    /** Share of images loaded so far (0..1), for the loading screen. */
+    progress: 0,
+
+    /** Loads every image in the manifest. Returns a Promise. */
+    loadAll() {
+      const names = Object.keys(MANIFEST);
+      let done = 0;
+      return Promise.all(names.map((name) =>
+        loadOne(name, MANIFEST[name]).then(() => {
+          done += 1;
+          this.progress = done / names.length;
+        })
+      ));
+    },
+
+    /** Returns the loaded image or null. */
+    get(name) {
+      return images[name] || null;
+    },
+
+    /**
+     * Draws an image by name. Uses a placeholder if the image is missing.
+     * flip = true mirrors the image horizontally (to face left).
+     */
+    drawImage(ctx, name, x, y, w, h, flip) {
+      const img = images[name];
+      if (!img) {
+        drawPlaceholder(ctx, name, x, y, w, h);
+        return;
+      }
+      if (flip) {
+        ctx.save();
+        ctx.translate(x + w, y);
+        ctx.scale(-1, 1);
+        ctx.drawImage(img, 0, 0, w, h);
+        ctx.restore();
+      } else {
+        ctx.drawImage(img, x, y, w, h);
+      }
+    }
+  };
+})();
