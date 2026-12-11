@@ -5,6 +5,8 @@
     WaterDrop - Marshall's water; cools lava into stone
     Net       - Chase's net; flies forward (catches eggs / slows bosses later)
     DinoCall  - Rex's dino call; a growing wave that breaks cracked rocks
+    FloatText - short text like "+10" that floats up
+    ItemPop   - a coin/egg/badge jumping out of a paw block
 
   Every effect has:
     update(dt, world) -> returns false when the effect is finished
@@ -77,6 +79,7 @@ Game.effects = (function () {
     const row = Math.floor(this.y / T());
     const tile = world.level.get(col, row);
 
+    if (tile === 'W') return false; // falls into the sea: just disappears
     if (tile === 'L') {
       // Hiss! Lava turns into stone, with a puff of steam.
       if (world.level.coolLava(col, row)) {
@@ -117,6 +120,9 @@ Game.effects = (function () {
     else this.vy += 150 * dt;                  // flies almost straight
     this.x += this.vx * dt;
     this.y += this.vy * dt;
+
+    // The net grabs coins and eggs it flies through (Chase can reach far items).
+    if (!this.dropped && world.collectAt) world.collectAt(this.x, this.y, 22);
 
     const col = Math.floor(this.x / T());
     const row = Math.floor(this.y / T());
@@ -198,5 +204,51 @@ Game.effects = (function () {
     ctx.restore();
   };
 
-  return { Particle, WaterDrop, Net, DinoCall, burst };
+  // ---------- Floating text and item pop ----------
+
+  /** Short text (e.g. "+10") that floats up and fades out. */
+  function FloatText(x, y, text, color) {
+    this.x = x; this.y = y;
+    this.text = text;
+    this.color = color || '#ffffff';
+    this.life = 0.9;
+  }
+
+  FloatText.prototype.update = function (dt) {
+    this.y -= 50 * dt;
+    this.life -= dt;
+    return this.life > 0;
+  };
+
+  FloatText.prototype.draw = function (ctx, cam) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, this.life * 2);
+    Game.draw.text(ctx, this.text, this.x - cam.x, this.y - cam.y,
+      { size: 8, align: 'center', baseline: 'middle', color: this.color, outlineWidth: 2 });
+    ctx.restore();
+  };
+
+  /** An item (coin, egg, badge) that jumps out of a paw block and fades. */
+  function ItemPop(x, y, type) {
+    this.x = x; this.y = y;
+    this.vy = -420;
+    this.type = type;
+    this.life = 0.6;
+  }
+
+  ItemPop.prototype.update = function (dt) {
+    this.vy += 1200 * dt;
+    this.y += this.vy * dt;
+    this.life -= dt;
+    return this.life > 0;
+  };
+
+  ItemPop.prototype.draw = function (ctx, cam) {
+    ctx.save();
+    ctx.globalAlpha = Math.min(1, this.life * 3);
+    Game.items.drawIcon(ctx, this.type, this.x - cam.x, this.y - cam.y, 32);
+    ctx.restore();
+  };
+
+  return { Particle, WaterDrop, Net, DinoCall, FloatText, ItemPop, burst };
 })();

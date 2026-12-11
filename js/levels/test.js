@@ -1,6 +1,9 @@
 /*
   levels/test.js
-  Small training level (Phase 2) to try running, jumping and the abilities.
+  Training level – played every time a pup is chosen, before level 1.
+  Here the player learns to run, jump and use the special ability (X).
+  No timer and no lives are lost: falling or touching lava just puts you
+  back at the start. Reaching the end sign „КРАЙ“ opens level 1.
   See js/tiles.js for the meaning of every map character.
 
   What is in it, from left to right:
@@ -16,7 +19,12 @@
 Game.levels = Game.levels || {};
 
 Game.levels.test = {
-  name: Game.texts.testLevelName,
+  number: 0,
+  name: Game.texts.trainingName,
+  theme: 'jungle',
+  training: true,      // no timer, no lives lost, ends at the sign
+  next: 'level1',      // opened after the training
+  radio: 'Тренировка, {hero}! Скачай със SPACE и опитай умението с X. Стигни до знака КРАЙ!',
   map: [
     '................................................................',
     '................................................................',

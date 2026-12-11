@@ -22,6 +22,7 @@ The pup calms the grumpy Spinosaurus and finally catches Humdinger to bring ever
 ## Gameplay / Как се играе
 
 - 1 player. Choose one of 5 heroes.
+- After choosing a pup you start with a short **training** (Тренировка): learn to jump and use your ability. No timer, no lives lost. Reach the **КРАЙ** sign to start level 1.
 - Run to the right, jump over gaps and avoid dangers like **lava pools**.
 - **Missions** (given by Райдър at the start of each level):
   - gather the **lost eggs** (counter in the HUD),
@@ -76,6 +77,7 @@ The pup calms the grumpy Spinosaurus and finally catches Humdinger to bring ever
 
 | # | Name | Mission | Dangers |
 |---|------|---------|---------|
+| – | **Тренировка** | Reach the КРАЙ sign; try your ability | Gaps, lava (no lives lost) |
 | 1 | **Плажът** | Gather 10 eggs, rescue the baby dino | Gaps, water |
 | 2 | **Джунглата** | Gather 15 eggs, rescue the baby dino; Humdinger is seen stealing eggs | Thorn bushes, moving platforms |
 | 3 | **Пещерите** | Gather 15 hidden eggs, rescue the baby dino | Dark caves, falling rocks |

@@ -54,8 +54,9 @@ Game.screens.select = (function () {
   function confirm() {
     const hero = Game.characters[selected];
     saveSelection(hero.id);
-    // Phase 2: opens the training level. Later this opens Ryder's mission screen.
-    Game.changeScreen('game', { hero });
+    // Start a new game with the training level; it leads to level 1.
+    Game.newSession(hero);
+    Game.changeScreen('game', { level: 'test' });
   }
 
   /** Draws the jungle-style frame and blue background. */

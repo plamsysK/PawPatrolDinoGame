@@ -39,18 +39,19 @@ js/
   effects.js         Particles, water drops, net, dino-call wave
   entities/
     hazards.js       Lava pools, fire, falling rocks, thorn bushes
-    items.js         Paw coin, egg, badge, paw block
-    helpers.js       Ryder radio, Triceratops checkpoint, Glachka hints, Timi finish, baby dino
+    items.js         Paw coin, egg, badge (items + icons)
+    helpers.js       Triceratops checkpoint, baby dino, Timi finish (Glachka hints: Phase 4)
     spinosaurus.js   Boss 1 (level 4)
     humdinger.js     Boss 2 – final boss (level 5)
   levels/
-    test.js          Training level (Phase 2)
-    level1.js … level5.js   Text maps + mission settings
+    test.js          Training level (after choosing a pup; leads to level 1)
+    level1.js        Level 1 Плажът (done)
+    level2.js … level5.js   Text maps + mission settings
   screens/
     menu.js          Main menu (uses backgrounds/menu.jpg)
     select.js        Hero selection (5 cards with stats)
-    mission.js       Ryder gives the mission
-    game.js          Gameplay + HUD
+    mission.js       Ryder gives the mission (before every level)
+    game.js          Gameplay: lives, timer, dangers, mission check, complete / game over panels
     pause.js, win.js, gameover.js
   hud.js             Lives, coins, eggs, level, timer, Ryder radio box
 ```
@@ -75,14 +76,18 @@ Every file starts with a header comment. Every function has a short comment.
 - [x] 5 special abilities (water, net, wrecking ball, glide, dino call).
 - [x] Training level with gaps, platforms, lava and cracked rocks.
 
-### Phase 3 – Level 1 (Плажът)
-- [ ] Tiles drawn in code: grass ground, stone, cracked rock, paw block.
-- [ ] Paw coins, lost eggs, PAW Patrol badge.
-- [ ] Egg counter and mission check (all eggs + baby dino → level done).
-- [ ] Triceratops checkpoint.
-- [ ] Baby T. rex to rescue, Timi at the finish.
-- [ ] HUD and Ryder's radio message.
-- [ ] Lives, timer, game over, level complete.
+### Phase 3 – Level 1 (Плажът) ✔ done
+- [x] Tiles drawn in code: grass ground, stone, cracked rock, paw block.
+- [x] Paw coins, lost eggs, PAW Patrol badge.
+- [x] Egg counter and mission check (all eggs + baby dino → level done).
+- [x] Triceratops checkpoint.
+- [x] Baby T. rex to rescue, Timi at the finish.
+- [x] HUD and Ryder's radio message.
+- [x] Lives, timer, game over, level complete.
+- [x] Training level kept: played after choosing a pup (no timer, no lives lost), then level 1.
+- [x] Ryder's mission screen before the level.
+- [x] Sea water gaps (beach theme drawn in code).
+- [x] Chase's net grabs far-away coins and eggs.
 
 ### Phase 4 – Levels 2–3 and helpers
 - [ ] Glachka hint points.

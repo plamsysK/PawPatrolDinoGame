@@ -4,37 +4,54 @@
   Blocks are drawn in code with a retro pixel look, so no tile images are needed.
 
   Map characters (used in js/levels/*.js):
-    .  empty air
-    #  ground (grass is drawn on top automatically)
-    S  stone block (solid)
-    C  cracked rock (solid; Rubble's wrecking ball and Rex's dino call break it)
-    L  lava (danger; Marshall's water turns it into stone for a while)
-    @  start position of the hero (becomes air)
-    E  end sign of the level (becomes air)
+    Blocks
+      .  empty air
+      #  ground (grass or sand on top, depending on the level theme)
+      S  stone block (solid)
+      C  cracked rock (solid; Rubble's wrecking ball and Rex's dino call break it)
+      L  lava (danger; Marshall's water turns it into stone for a while)
+      W  sea water (danger)
+      P  paw block with a coin   (hit it from below)
+      Y  paw block with an egg   (hit it from below)
+      B  paw block with a badge  (hit it from below)
+    Things placed on the map (become air; see level.spawns)
+      @  start position of the hero
+      o  paw coin
+      e  lost dino egg
+      T  triceratops checkpoint
+      b  lost baby T. rex
+      F  Timi at the finish
+      E  end sign „КРАЙ“ (training level)
 
   Internal only:
     R  cooled lava (solid, turns back into lava after LAVA_COOL_TIME seconds)
+    U  used paw block (solid, empty)
 */
 
 Game.Level = (function () {
-  const SOLID = { '#': true, S: true, C: true, R: true };
+  const SOLID = { '#': true, S: true, C: true, R: true, P: true, Y: true, B: true, U: true };
+  const SPAWN_CHARS = { o: 'coin', e: 'egg', T: 'checkpoint', b: 'baby', F: 'timi', E: 'sign' };
 
   /**
-   * Creates a level from a definition: { name, map: [rows of text] }.
+   * Creates a level from a definition (see js/levels/level1.js).
    * Short rows are padded with air so all rows have the same length.
    */
   function Level(def) {
     const T = Game.config.TILE;
+    this.def = def;
     this.name = def.name;
+    this.theme = def.theme || 'jungle';
     this.rows = def.map.length;
     this.cols = Math.max.apply(null, def.map.map((r) => r.length));
     this.width = this.cols * T;
     this.height = this.rows * T;
     this.grid = [];          // grid[row][col] = map character
     this.cooled = {};        // "row,col" -> seconds left as cooled lava
+    this.bumps = {};         // "row,col" -> seconds left of the paw block bounce
+    this.spawns = [];        // things to create: { type, col, row }
     this.start = { x: T, y: T };
-    this.end = null;         // position of the end sign (pixels)
-    this.time = 0;           // used for lava animation
+    this.totalEggs = 0;      // eggs on the map + eggs in paw blocks
+    this.time = 0;           // used for animations
 
     for (let r = 0; r < this.rows; r++) {
       const line = def.map[r].padEnd(this.cols, '.');
@@ -42,7 +59,12 @@ Game.Level = (function () {
       for (let c = 0; c < this.cols; c++) {
         let ch = line[c];
         if (ch === '@') { this.start = { x: c * T, y: r * T }; ch = '.'; }
-        if (ch === 'E') { this.end = { x: c * T, y: r * T }; ch = '.'; }
+        if (SPAWN_CHARS[ch]) {
+          this.spawns.push({ type: SPAWN_CHARS[ch], col: c, row: r });
+          if (ch === 'e') this.totalEggs += 1;
+          ch = '.';
+        }
+        if (ch === 'Y') this.totalEggs += 1;
         row.push(ch);
       }
       this.grid.push(row);
@@ -64,6 +86,18 @@ Game.Level = (function () {
   /** True if the block at (col,row) cannot be walked through. */
   Level.prototype.isSolid = function (col, row) {
     return SOLID[this.get(col, row)] === true;
+  };
+
+  /**
+   * Hits a paw block from below. Returns what was inside
+   * ('coin', 'egg', 'badge') or null if it was not a full paw block.
+   */
+  Level.prototype.hitPawBlock = function (col, row) {
+    const contents = { P: 'coin', Y: 'egg', B: 'badge' }[this.get(col, row)];
+    if (!contents) return null;
+    this.set(col, row, 'U');
+    this.bumps[row + ',' + col] = 0.2;
+    return contents;
   };
 
   /**
@@ -90,7 +124,7 @@ Game.Level = (function () {
     return true;
   };
 
-  /** Advances timers: cooled lava turns back into lava. */
+  /** Advances timers: cooled lava melts again, paw block bounces end. */
   Level.prototype.update = function (dt) {
     this.time += dt;
     Object.keys(this.cooled).forEach((key) => {
@@ -100,6 +134,10 @@ Game.Level = (function () {
         if (this.get(col, row) === 'R') this.set(col, row, 'L');
         delete this.cooled[key];
       }
+    });
+    Object.keys(this.bumps).forEach((key) => {
+      this.bumps[key] -= dt;
+      if (this.bumps[key] <= 0) delete this.bumps[key];
     });
   };
 
@@ -111,24 +149,32 @@ Game.Level = (function () {
     return v - Math.floor(v);
   }
 
-  /** Ground: brown dirt with pebbles, grass on top if the block above is open. */
+  /** Ground: dirt (jungle) or sand (beach) with grass/light sand on top if open above. */
   function drawGround(ctx, x, y, T, col, row, level) {
-    ctx.fillStyle = '#b5793c';
+    const beach = level.theme === 'beach';
+    ctx.fillStyle = beach ? '#e8c77a' : '#b5793c';
     ctx.fillRect(x, y, T + 1, T + 1); // +1 overlap hides seams when the screen is scaled
-    // pebbles
-    ctx.fillStyle = '#8f5a26';
+    // pebbles / sand grains
+    ctx.fillStyle = beach ? '#d4ad5e' : '#8f5a26';
     for (let i = 0; i < 4; i++) {
       ctx.fillRect(x + Math.floor(hash(col, row, i) * (T - 8)), y + Math.floor(hash(col, row, i + 9) * (T - 8)), 6, 4);
     }
     const above = level.get(col, row - 1);
     if (above !== '#') {
-      ctx.fillStyle = '#4caf3c';
-      ctx.fillRect(x, y, T + 1, 12);
-      ctx.fillStyle = '#7ad957';
-      ctx.fillRect(x, y, T + 1, 4);
-      // little grass blades hanging down
-      ctx.fillStyle = '#4caf3c';
-      for (let i = 0; i < 4; i++) ctx.fillRect(x + 4 + i * 12, y + 12, 4, 4);
+      if (beach) {
+        ctx.fillStyle = '#f7e2a8';
+        ctx.fillRect(x, y, T + 1, 8);
+        ctx.fillStyle = '#fff3cf';
+        ctx.fillRect(x, y, T + 1, 3);
+      } else {
+        ctx.fillStyle = '#4caf3c';
+        ctx.fillRect(x, y, T + 1, 12);
+        ctx.fillStyle = '#7ad957';
+        ctx.fillRect(x, y, T + 1, 4);
+        // little grass blades hanging down
+        ctx.fillStyle = '#4caf3c';
+        for (let i = 0; i < 4; i++) ctx.fillRect(x + 4 + i * 12, y + 12, 4, 4);
+      }
     }
   }
 
@@ -164,28 +210,48 @@ Game.Level = (function () {
     ctx.stroke();
   }
 
-  /** Lava: glowing orange with moving waves on the surface and bubbles. */
-  function drawLava(ctx, x, y, T, col, row, level) {
+  /** Paw block: golden block with a paw print. Used blocks are plain brown. */
+  function drawPawBlock(ctx, x, y, T, used, time) {
+    if (used) {
+      drawStone(ctx, x, y, T, '#a4733d');
+      return;
+    }
+    drawStone(ctx, x, y, T, '#f2b632');
+    // the paw print gently glows so players notice the block
+    const glow = 0.75 + Math.sin(time * 4) * 0.25;
+    Game.draw.pawPrint(ctx, x + T / 2, y + T / 2 + 2, 26, 'rgba(255,255,255,' + glow + ')');
+  }
+
+  /**
+   * Liquid (lava or sea water) with moving waves on the surface.
+   * colors = [deep, middle, wave, bubble]
+   */
+  function drawLiquid(ctx, x, y, T, col, row, level, colors) {
     const t = level.time;
-    const surface = level.get(col, row - 1) !== 'L' && level.get(col, row - 1) !== 'R';
+    const ch = level.get(col, row);
+    const above = level.get(col, row - 1);
+    const surface = above !== ch && above !== 'R';
     const top = surface ? 12 : 0;
-    ctx.fillStyle = '#e8430c';
+    ctx.fillStyle = colors[0];
     ctx.fillRect(x, y + top, T + 1, T - top + 1); // +1 overlap hides seams
-    ctx.fillStyle = '#ff7b1c';
+    ctx.fillStyle = colors[1];
     ctx.fillRect(x, y + top + 6, T + 1, T - top - 12);
     if (surface) {
       // wave on top
-      ctx.fillStyle = '#ffb300';
+      ctx.fillStyle = colors[2];
       for (let i = 0; i < T; i += 6) {
         const h = 4 + Math.sin(t * 4 + (x + i) * 0.15) * 3;
         ctx.fillRect(x + i, y + top - h + 4, 6, h);
       }
       // bubble that rises and pops
       const phase = (t * 0.8 + hash(col, row, 1)) % 1;
-      ctx.fillStyle = '#ffd54f';
+      ctx.fillStyle = colors[3];
       ctx.fillRect(x + 10 + hash(col, row, 2) * 26, y + T - 8 - phase * (T - 16), 6, 6);
     }
   }
+
+  const LAVA_COLORS = ['#e8430c', '#ff7b1c', '#ffb300', '#ffd54f'];
+  const WATER_COLORS = ['#1f6fb5', '#2f8fd8', '#bfe9ff', '#e6f7ff'];
 
   /** Cooled lava: dark stone; glows orange shortly before it melts again. */
   function drawCooled(ctx, x, y, T, col, row, level) {
@@ -195,15 +261,6 @@ Game.Level = (function () {
       ctx.fillStyle = 'rgba(255,120,0,0.45)';
       ctx.fillRect(x, y, T, T);
     }
-  }
-
-  /** Draws the end sign „КРАЙ“ (a wooden board on a post). */
-  function drawEndSign(ctx, x, y, T) {
-    ctx.fillStyle = '#6d4520';
-    ctx.fillRect(x + T / 2 - 4, y + 8, 8, T - 8);
-    Game.draw.panel(ctx, x - 14, y - 10, T + 28, 28, '#c8904f', '#5a3712', 3, 4);
-    Game.draw.text(ctx, Game.texts.testEnd, x + T / 2, y + 4,
-      { size: 8, align: 'center', baseline: 'middle', color: '#3a1f04' });
   }
 
   /** Draws all visible blocks. camera = { x, y }. */
@@ -219,17 +276,19 @@ Game.Level = (function () {
         const ch = this.grid[row][col];
         if (ch === '.') continue;
         const x = Math.round(col * T - camera.x);
-        const y = Math.round(row * T - camera.y);
+        // paw blocks jump up a little when hit
+        const b = this.bumps[row + ',' + col];
+        const bump = b ? -8 * Math.sin((b / 0.2) * Math.PI) : 0;
+        const y = Math.round(row * T - camera.y + bump);
         if (ch === '#') drawGround(ctx, x, y, T, col, row, this);
         else if (ch === 'S') drawStone(ctx, x, y, T);
         else if (ch === 'C') drawCracked(ctx, x, y, T);
-        else if (ch === 'L') drawLava(ctx, x, y, T, col, row, this);
+        else if (ch === 'L') drawLiquid(ctx, x, y, T, col, row, this, LAVA_COLORS);
+        else if (ch === 'W') drawLiquid(ctx, x, y, T, col, row, this, WATER_COLORS);
         else if (ch === 'R') drawCooled(ctx, x, y, T, col, row, this);
+        else if (ch === 'P' || ch === 'Y' || ch === 'B') drawPawBlock(ctx, x, y, T, false, this.time);
+        else if (ch === 'U') drawPawBlock(ctx, x, y, T, true, this.time);
       }
-    }
-
-    if (this.end) {
-      drawEndSign(ctx, Math.round(this.end.x - camera.x), Math.round(this.end.y - camera.y), T);
     }
   };
 

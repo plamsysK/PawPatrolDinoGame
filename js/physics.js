@@ -15,12 +15,14 @@ Game.physics = {
 
   /**
    * Moves the body by its speed and stops it at solid blocks.
-   * Sets body.onGround (standing on something) and body.hitWall (bumped a side).
+   * Sets body.onGround (standing on something), body.hitWall (bumped a side)
+   * and body.bumped = { col, row } of a block hit from below with the head (or null).
    */
   moveAndCollide(body, level, dt) {
     const T = Game.config.TILE;
     body.hitWall = false;
     body.onGround = false;
+    body.bumped = null;
 
     // ---- Horizontal move ----
     body.x += body.vx * dt;
@@ -64,9 +66,14 @@ Game.physics = {
       }
     } else if (body.vy < 0) {
       const row = Math.floor(body.y / T);
-      for (let col = left; col <= right; col++) {
+      // Check the block above the middle of the head first, then the others.
+      const mid = Math.floor((body.x + body.w / 2) / T);
+      const cols = [mid];
+      for (let col = left; col <= right; col++) if (col !== mid) cols.push(col);
+      for (const col of cols) {
         if (level.isSolid(col, row)) {
           body.y = (row + 1) * T;      // bump the head under the block
+          body.bumped = { col, row };
           body.vy = 0;
           break;
         }
@@ -90,10 +97,10 @@ Game.physics = {
   },
 
   /**
-   * True if the body touches lava. Only the lower part of a lava block
-   * counts, so touching the very top edge of the wave is still safe.
+   * Returns the danger the body touches: lava (L) or sea water (W), else null.
+   * Only the lower part of the block counts, so the very top of the wave is safe.
    */
-  touchesLava(body, level) {
+  touchesHazard(body, level) {
     const T = Game.config.TILE;
     const c0 = Math.floor(body.x / T);
     const c1 = Math.floor((body.x + body.w - 1) / T);
@@ -101,10 +108,11 @@ Game.physics = {
     const r1 = Math.floor((body.y + body.h - 1) / T);
     for (let row = r0; row <= r1; row++) {
       for (let col = c0; col <= c1; col++) {
-        if (level.get(col, row) === 'L' && body.y + body.h > row * T + 16) return true;
+        const ch = level.get(col, row);
+        if ((ch === 'L' || ch === 'W') && body.y + body.h > row * T + 16) return ch;
       }
     }
-    return false;
+    return null;
   },
 
   /** True if two rectangles overlap. */

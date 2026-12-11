@@ -46,6 +46,14 @@ Game.config = {
   WRECK_ROLL_SPEED: 620,  // Rubble: speed of the rolling wrecking ball (px/s)
   WRECK_ROLL_TIME: 0.7,   // Rubble: how long the ball rolls (s)
 
+  // ---- Rules ----
+  START_LIVES: 3,        // lives at the start of the game
+  LEVEL_TIME: 300,       // seconds per level
+  COINS_FOR_LIFE: 100,   // paw coins needed for an extra life
+  SCORE: { coin: 10, egg: 50, baby: 500, timeBonus: 5 }, // timeBonus = points per second left
+  BADGE_SAFE_TIME: 1.5,  // seconds of safety after the badge saves you
+  RADIO_TIME: 4.5,       // seconds Ryder's radio message stays on screen
+
   // Length of the fade between screens (seconds).
   FADE_TIME: 0.3,
 

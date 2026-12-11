@@ -20,11 +20,44 @@ Game.texts = {
   selectHint: '< > ИЗБОР   ENTER ПОТВЪРДИ   ESC НАЗАД',
   back: '< НАЗАД',
 
-  // Gameplay (test level in Phase 2)
-  testLevelName: 'ТРЕНИРОВКА',
-  gameHint: '< > ХОДИ   SPACE СКОК   X УМЕНИЕ   ESC НАЗАД',
+  // Mission screen (Ryder gives the mission)
+  missionTitle: 'НОВА МИСИЯ!',
+  missionLevel: 'НИВО',
+  missionMotto: 'Нито една мисия не е твърде голяма, нито едно кученце не е твърде малко!',
+  missionStart: 'ENTER - ТРЪГВАМЕ!',
+
+  // HUD
+  hudLevel: 'НИВО',
+  hudTime: 'ВРЕМЕ',
+  trainingName: 'ТРЕНИРОВКА',
+  trainingEnd: 'КРАЙ',
+  trainingDone: 'БРАВО! ТРЕНИРОВКАТА Е ГОТОВА!',
+  gameHint: '< > ХОДИ   SPACE СКОК   X УМЕНИЕ   ESC МЕНЮ',
+
+  // Messages during play
   ouch: 'ОХ! ОПИТАЙ ПАК!',
-  testEnd: 'КРАЙ',
-  testDone: 'БРАВО! ТРЕНИРОВКАТА Е ГОТОВА!',
-  abilityReady: 'УМЕНИЕ'
+  timeUp: 'ВРЕМЕТО СВЪРШИ!',
+  badgeSaved: 'ЗНАЧКАТА ТЕ СПАСИ!',
+  badgeGot: 'ЗНАЧКА! ПАЗИ ТЕ ОТ 1 УДАР',
+  extraLife: '+1 ЖИВОТ!',
+  checkpoint: 'ТРИЦЕРАТОПСЪТ ЗАПАЗИ МЯСТОТО ТИ!',
+  babyFound: 'Браво! Бебето е с теб. Заведи го при Тими!',
+  allEggs: 'Всички яйца са събрани! Към Тими!',
+  timiNeedBaby: 'ТИМИ: Доведи изгубеното бебе!',
+  timiNeedEggs: 'ТИМИ: Още яйца: ',
+
+  // Level complete
+  completeTitle: 'МИСИЯТА Е ИЗПЪЛНЕНА!',
+  completeEggs: 'ЯЙЦА',
+  completeCoins: 'МОНЕТИ',
+  completeBaby: 'СПАСЕНО БЕБЕ',
+  completeTime: 'БОНУС ВРЕМЕ',
+  completeTotal: 'ТОЧКИ',
+  completeNext: 'ENTER - НАПРЕД',
+  comingSoon: 'СЛЕДВАЩОТО НИВО ИДВА СКОРО!',
+
+  // Game over
+  gameOverTitle: 'КРАЙ НА ИГРАТА',
+  gameOverText: 'Не се отказвай! Кученцата винаги опитват пак.',
+  gameOverHint: 'ENTER - ОПИТАЙ ПАК   ESC - МЕНЮ'
 };

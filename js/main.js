@@ -69,6 +69,14 @@
     screen.enter(data);
   };
 
+  /**
+   * Starts a new game with the chosen hero.
+   * Game.session keeps what carries over between levels: lives, coins, score.
+   */
+  Game.newSession = function (hero) {
+    Game.session = { hero, lives: C.START_LIVES, coins: 0, score: 0 };
+  };
+
   /** Changes the mouse cursor over the canvas ('default' or 'pointer'). */
   Game.setCursor = function (cursor) {
     if (canvas.style.cursor !== cursor) canvas.style.cursor = cursor;
