@@ -4,7 +4,7 @@
   Shows 5 cards (picture, name, stats as bones, ability).
   ← → or mouse hover changes the choice. Enter or a click on the chosen card confirms.
   Esc or the "НАЗАД" button returns to the main menu.
-  The last chosen hero is remembered in localStorage.
+  The last chosen hero is remembered while the tab is open (js/save.js).
 */
 
 Game.screens = Game.screens || {};
@@ -28,26 +28,15 @@ Game.screens.select = (function () {
     return { x: CARDS_X + i * (CARD_W + CARD_GAP), y: CARD_Y, w: CARD_W, h: CARD_H };
   }
 
-  /** Reads the last chosen hero from localStorage (if any). */
+  /** Index of the last chosen hero (see js/save.js), or the first hero. */
   function loadSelection() {
-    try {
-      const saved = JSON.parse(localStorage.getItem(Game.config.STORAGE_KEY) || '{}');
-      const index = Game.characters.findIndex((c) => c.id === saved.hero);
-      return index >= 0 ? index : 0;
-    } catch (e) {
-      return 0; // localStorage may be blocked; just start with the first hero
-    }
+    const index = Game.characters.findIndex((c) => c.id === Game.save.lastHero());
+    return index >= 0 ? index : 0;
   }
 
-  /** Saves the chosen hero in localStorage. */
+  /** Remembers the chosen hero (only while the tab is open, see js/save.js). */
   function saveSelection(heroId) {
-    try {
-      const saved = JSON.parse(localStorage.getItem(Game.config.STORAGE_KEY) || '{}');
-      saved.hero = heroId;
-      localStorage.setItem(Game.config.STORAGE_KEY, JSON.stringify(saved));
-    } catch (e) {
-      // Ignore: saving is optional.
-    }
+    Game.save.setLastHero(heroId);
   }
 
   /** Confirms the current hero and moves on. */

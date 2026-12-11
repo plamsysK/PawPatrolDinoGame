@@ -17,7 +17,7 @@
 | Game coordinates **960×540**, canvas drawn at full screen resolution (devicePixelRatio), 80% of the window | Sharp text and images on any monitor; `DISPLAY_SCALE` in config.js sets the size. |
 | Tile size **48 px** | Fits the 256 px sprites when drawn at ~72–96 px. |
 | Levels as text maps | Easy to read and edit by hand. |
-| localStorage | Saves unlocked levels and best score. |
+| sessionStorage | Keeps unlocked levels and best scores while the tab is open; a new game version starts fresh. |
 
 ## 3. Code structure
 
@@ -57,7 +57,7 @@ js/
     game.js          Gameplay: lives, timer, dangers, mission check, complete / game over panels
     pause.js, win.js, gameover.js
   hud.js             Lives, coins, eggs, level, timer, Ryder radio box
-  save.js            Saves unlocked levels and records (localStorage)
+  save.js            Unlocked levels, records, last pup (sessionStorage + game version)
 ```
 
 Every file starts with a header comment. Every function has a short comment.

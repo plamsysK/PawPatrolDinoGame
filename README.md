@@ -97,7 +97,8 @@ The pup calms the grumpy Spinosaurus and finally catches Humdinger to bring ever
 - **PAW Patrol badge** – a shield that saves you from one hit.
 - Checkpoints at the Triceratops.
 - Two boss fights: the Spinosaurus and Humdinger.
-- Progress is saved in the browser (localStorage): unlocked levels and records.
+- Progress (unlocked levels, records, last pup) is kept only while the browser tab is open.
+  It is cleaned up when the tab or browser is closed, when the cache is cleared and when the game is updated.
 - No sound for now (planned for later).
 
 ## How to run / Стартиране

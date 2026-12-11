@@ -1,33 +1,49 @@
 /*
   save.js
-  Remembers progress in the browser (localStorage), so it stays after the game is closed:
+  Remembers progress while the game is open:
     - which levels are unlocked,
-    - the best score (record) of every level.
-  It shares one saved object with the hero selection (which keeps the last hero).
+    - the best score (record) of every level,
+    - the last chosen hero.
 
-  Saved object: { hero, unlocked: 1, best: { level1: 2720, ... } }
-  If localStorage is blocked (private mode), the game still works, it just forgets.
+  Progress is NOT kept forever. It is cleaned up when:
+    - the browser tab (or the browser) is closed: it lives in sessionStorage,
+      which the browser deletes when the tab closes (also when the cache is cleared);
+    - the game is updated: every save carries the game version (Game.config.VERSION),
+      and a save from another version is thrown away.
+  A page refresh (F5) keeps the progress, because the tab stays open.
+
+  Saved object: { version: '4', hero: 'marshall', unlocked: 2, best: { level1: 2720 } }
+  If storage is blocked (private mode), the game still works, it just forgets.
 */
 
 Game.save = (function () {
   /** All real levels in order. Levels that are not made yet are simply missing in Game.levels. */
   const ORDER = ['level1', 'level2', 'level3', 'level4', 'level5'];
 
-  /** Reads the saved object (or an empty one). */
+  // Older versions of the game kept progress forever in localStorage: remove it once.
+  try {
+    localStorage.removeItem(Game.config.STORAGE_KEY);
+  } catch (e) {
+    // storage blocked: nothing to remove
+  }
+
+  /** Reads the saved object (or an empty one if it is missing or from another game version). */
   function load() {
     try {
-      return JSON.parse(localStorage.getItem(Game.config.STORAGE_KEY) || '{}');
+      const data = JSON.parse(sessionStorage.getItem(Game.config.STORAGE_KEY) || '{}');
+      return data.version === Game.config.VERSION ? data : {};
     } catch (e) {
       return {};
     }
   }
 
-  /** Writes the saved object. */
+  /** Writes the saved object (always with the current game version). */
   function store(data) {
     try {
-      localStorage.setItem(Game.config.STORAGE_KEY, JSON.stringify(data));
+      data.version = Game.config.VERSION;
+      sessionStorage.setItem(Game.config.STORAGE_KEY, JSON.stringify(data));
     } catch (e) {
-      // localStorage blocked: ignore
+      // storage blocked: ignore
     }
   }
 
@@ -67,6 +83,18 @@ Game.save = (function () {
       data.best[levelId] = score;
       store(data);
       return true;
+    },
+
+    /** Id of the last chosen hero (or null). */
+    lastHero() {
+      return load().hero || null;
+    },
+
+    /** Remembers the chosen hero. */
+    setLastHero(heroId) {
+      const data = load();
+      data.hero = heroId;
+      store(data);
     }
   };
 })();

@@ -7,15 +7,9 @@
 */
 
 Game.assets = (function () {
-  /**
-   * Game version from this script's own link in index.html (js/assets.js?v=N).
-   * It is added to every image link, so a new release never shows old cached pictures.
-   */
-  const VERSION = (function () {
-    const script = document.currentScript;
-    const match = script && /[?&]v=([^&]+)/.exec(script.src);
-    return match ? match[1] : '';
-  })();
+  // Game version (see config.js). It is added to every image link,
+  // so a new release never shows old cached pictures.
+  const VERSION = Game.config.VERSION === 'dev' ? '' : Game.config.VERSION;
 
   // Name -> file path. Add new images here.
   const MANIFEST = {

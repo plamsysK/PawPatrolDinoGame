@@ -63,7 +63,7 @@ Game.config = {
   // Length of the fade between screens (seconds).
   FADE_TIME: 0.3,
 
-  // Key used to remember data in the browser (localStorage).
+  // Key used to remember data in the browser (sessionStorage, see js/save.js).
   STORAGE_KEY: 'pawPatrolDinoGame',
 
   // Main colors of the user interface.
@@ -76,3 +76,14 @@ Game.config = {
     panelBorder: '#2c3e70'
   }
 };
+
+/**
+ * Game version, read from this script's own link in index.html (js/config.js?v=N).
+ * Used for image links (fresh pictures after an update) and for saved progress
+ * (progress from an older version is thrown away).
+ */
+Game.config.VERSION = (function () {
+  const script = document.currentScript;
+  const match = script && /[?&]v=([^&]+)/.exec(script.src);
+  return match ? match[1] : 'dev';
+})();
