@@ -1,11 +1,22 @@
 /*
   assets.js
   Loads all images before the game starts.
+  Image links get the game version (?v=N, see index.html) so browsers load new pictures.
   If an image is missing or fails to load, the game keeps working:
   drawImage() draws a simple colored placeholder instead.
 */
 
 Game.assets = (function () {
+  /**
+   * Game version from this script's own link in index.html (js/assets.js?v=N).
+   * It is added to every image link, so a new release never shows old cached pictures.
+   */
+  const VERSION = (function () {
+    const script = document.currentScript;
+    const match = script && /[?&]v=([^&]+)/.exec(script.src);
+    return match ? match[1] : '';
+  })();
+
   // Name -> file path. Add new images here.
   const MANIFEST = {
     // Playable heroes
@@ -41,7 +52,7 @@ Game.assets = (function () {
         images[name] = null;
         resolve();
       };
-      img.src = src;
+      img.src = VERSION ? src + '?v=' + VERSION : src;
     });
   }
 

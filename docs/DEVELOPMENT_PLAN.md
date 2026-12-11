@@ -160,3 +160,5 @@ Original 1024 px images stay in `images/` as a backup.
 - Branch: `main`.
 - One commit per finished step, with a clear message.
 - Commit and push only after approval.
+- Before each push, raise the game version `?v=N` in `index.html` (all lines).
+  Browsers then load the new files instead of old cached ones (images too, via `js/assets.js`).
