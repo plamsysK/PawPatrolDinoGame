@@ -1,0 +1,54 @@
+# Images / Изображения
+
+The game loads images from the subfolders below.
+If an image is missing, the game draws a simple placeholder instead.
+
+## Rules for new images
+- Format: **PNG** with transparent background (backgrounds may be JPG/PNG).
+- Sprites: **256×256 px**, side view, **facing right**.
+- Backgrounds: **1344×756 px**, empty landscape (no platforms, no characters).
+- File names: lowercase Latin letters, no spaces.
+- Prompt tip: *"pixel art, transparent background, side view, same style as the others"*.
+
+## Ready ✔
+
+| File | Character / use |
+|------|-----------------|
+| characters/marshall.png | Маршал |
+| characters/chase.png | Чейс |
+| characters/rubble.png | Ръбъл |
+| characters/skye.png | Скай |
+| characters/glachka.png | Глъчка |
+| helpers/ryder.png | Райдър |
+| helpers/timi.png | Тими |
+| helpers/rex.png | Рекс |
+| helpers/baby-trex.png | Lost baby dino (rescue target) |
+| enemies/triceratops.png | Triceratops enemy |
+| backgrounds/menu.jpg | Main menu |
+
+The files in this folder (Cyrillic names, 1024 px) are the **originals**.
+The game uses the 256 px copies in the subfolders.
+
+## Still needed ✘
+
+| File | Size | Description |
+|------|------|-------------|
+| enemies/spinosaurus.png | 512×512 | Final boss |
+| enemies/pterodactyl.png | 256×256 | Flying enemy (levels 2–5) |
+| backgrounds/level1.png | 1344×756 | Плажът – beach |
+| backgrounds/level2.png | 1344×756 | Джунглата – jungle |
+| backgrounds/level3.png | 1344×756 | Пещерите – caves |
+| backgrounds/level4.png | 1344×756 | Вулканът – volcano |
+| backgrounds/level5.png | 1344×756 | Boss arena |
+
+## Optional (drawn in code if missing)
+
+| File | Size | Description |
+|------|------|-------------|
+| tiles/ground.png | 64×64 | Grass ground |
+| tiles/stone.png | 64×64 | Stone block |
+| tiles/block.png | 64×64 | Breakable block |
+| tiles/paw-block.png | 64×64 | Paw bonus block |
+| items/coin.png | 64×64 | Paw coin |
+| items/egg.png | 64×64 | Dino egg |
+| items/badge.png | 64×64 | PAW Patrol badge (shield) |
