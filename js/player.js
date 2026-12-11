@@ -203,7 +203,7 @@ Game.Player = (function () {
 
     const D = C.PLAYER_DRAW;
     const footX = Math.round(this.x + this.w / 2 - cam.x);
-    const footY = Math.round(this.y + this.h - cam.y) + 8; // pictures have empty space at the bottom
+    const footY = Math.round(this.y + this.h - cam.y); // pup pictures end at the paws (no empty space below)
 
     let sx = 1, sy = 1, bob = 0, tilt = 0;
     if (this.onGround && Math.abs(this.vx) > 20) {

@@ -6,6 +6,7 @@ If an image is missing, the game draws a simple placeholder instead.
 ## Rules for new images
 - Format: **PNG** with transparent background (backgrounds may be JPG/PNG).
 - Sprites: **256×256 px**, side view, **facing right**.
+- Pups: trimmed to the same height (232 px) with the paws touching the bottom edge, so they stand on the ground in the game.
 - Backgrounds: **1344×756 px**, empty landscape (no platforms, no characters).
 - File names: lowercase Latin letters, no spaces.
 - Prompt tip: *"pixel art, transparent background, side view, same style as the others"*.
