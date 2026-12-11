@@ -23,7 +23,7 @@ If an image is missing, the game draws a simple placeholder instead.
 | helpers/timi.png | Тими |
 | helpers/rex.png | Рекс |
 | helpers/baby-trex.png | Lost baby dino (rescue target) |
-| enemies/triceratops.png | Triceratops enemy |
+| helpers/triceratops.png | Triceratops – friendly checkpoint |
 | backgrounds/menu.jpg | Main menu |
 
 The files in this folder (Cyrillic names, 1024 px) are the **originals**.
@@ -33,13 +33,13 @@ The game uses the 256 px copies in the subfolders.
 
 | File | Size | Description |
 |------|------|-------------|
-| enemies/spinosaurus.png | 512×512 | Final boss |
-| enemies/pterodactyl.png | 256×256 | Flying enemy (levels 2–5) |
+| enemies/spinosaurus.png | 512×512 | Grumpy Spinosaurus – boss of level 4 |
+| enemies/humdinger.png | 256×256 | Mayor Humdinger – final boss (purple suit, top hat) |
 | backgrounds/level1.png | 1344×756 | Плажът – beach |
 | backgrounds/level2.png | 1344×756 | Джунглата – jungle |
 | backgrounds/level3.png | 1344×756 | Пещерите – caves |
 | backgrounds/level4.png | 1344×756 | Вулканът – volcano |
-| backgrounds/level5.png | 1344×756 | Boss arena |
+| backgrounds/level5.png | 1344×756 | Humdinger arena (volcano top / his camp) |
 
 ## Optional (drawn in code if missing)
 
@@ -47,7 +47,8 @@ The game uses the 256 px copies in the subfolders.
 |------|------|-------------|
 | tiles/ground.png | 64×64 | Grass ground |
 | tiles/stone.png | 64×64 | Stone block |
-| tiles/block.png | 64×64 | Breakable block |
+| tiles/cracked-rock.png | 64×64 | Cracked rock (breakable) |
+| tiles/lava.png | 64×64 | Lava pool |
 | tiles/paw-block.png | 64×64 | Paw bonus block |
 | items/coin.png | 64×64 | Paw coin |
 | items/egg.png | 64×64 | Dino egg |

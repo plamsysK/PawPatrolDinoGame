@@ -3,9 +3,10 @@
 ## 1. Goals
 
 - A simple, retro 2D platformer in Bulgarian.
-- 1 player, 5 playable heroes, 5 levels, final boss.
+- 1 player, 5 playable heroes, 5 levels, 2 bosses (Spinosaurus, then Humdinger).
 - Runs on GitHub Pages with no build step.
 - Clean, commented code that is easy to change.
+- Child‑friendly: no robots, no one gets hurt.
 
 ## 2. Technology
 
@@ -34,19 +35,20 @@ js/
   camera.js          Side-scrolling camera
   player.js          Player movement, jump, abilities
   entities/
-    enemies.js       Triceratops, pterodactyl, falling rocks, fire
+    hazards.js       Lava pools, fire, falling rocks, thorn bushes
     items.js         Paw coin, egg, badge, paw block
-    helpers.js       Ryder radio, Timi checkpoint, Rex finish, baby dino
-    boss.js          Spinosaurus
+    helpers.js       Ryder radio, Triceratops checkpoint, Timi hints, Rex finish, baby dino
+    spinosaurus.js   Boss 1 (level 4)
+    humdinger.js     Boss 2 – final boss (level 5)
   levels/
-    level1.js … level5.js   Text maps + level settings
+    level1.js … level5.js   Text maps + mission settings
   screens/
     menu.js          Main menu (uses backgrounds/menu.jpg)
     select.js        Hero selection (5 cards with stats)
     mission.js       Ryder gives the mission
     game.js          Gameplay + HUD
     pause.js, win.js, gameover.js
-  hud.js             Lives, coins, level, timer, Ryder radio box
+  hud.js             Lives, coins, eggs, level, timer, Ryder radio box
 ```
 
 Every file starts with a header comment. Every function has a short comment.
@@ -55,7 +57,7 @@ Every file starts with a header comment. Every function has a short comment.
 
 ### Phase 1 – Engine and menus
 - [ ] `index.html`, canvas scaling, game loop.
-- [ ] Image loader with placeholder boxes for missing images.
+- [ ] Image loader with placeholder drawings for missing images.
 - [ ] Keyboard input.
 - [ ] Main menu with the main screen image and a clickable „СТАРТ“.
 - [ ] Hero selection screen with 5 cards (name, speed, jump, ability).
@@ -69,27 +71,33 @@ Every file starts with a header comment. Every function has a short comment.
 - [ ] 5 special abilities (water, net, shovel, glide, roar).
 
 ### Phase 3 – Level 1 (Плажът)
-- [ ] Tiles drawn in code: grass ground, stone, breakable block, paw block.
-- [ ] Paw coins, eggs, PAW Patrol badge.
-- [ ] Triceratops enemy (sleeps when stomped).
+- [ ] Tiles drawn in code: grass ground, stone, cracked rock, paw block.
+- [ ] Paw coins, lost eggs, PAW Patrol badge.
+- [ ] Egg counter and mission check (all eggs + baby dino → level done).
+- [ ] Triceratops checkpoint.
 - [ ] Baby T. rex to rescue, Rex at the finish.
 - [ ] HUD and Ryder's radio message.
 - [ ] Lives, timer, game over, level complete.
 
-### Phase 4 – Helpers and levels 2–4
-- [ ] Timi checkpoints with hints.
-- [ ] Level 2 Джунглата: moving platforms, pterodactyls.
-- [ ] Level 3 Пещерите: darker look, hidden paths, more stone blocks.
-- [ ] Level 4 Вулканът: lava, fire, falling rocks.
+### Phase 4 – Levels 2–3 and helpers
+- [ ] Timi hint points.
+- [ ] Level 2 Джунглата: moving platforms, thorn bushes, short Humdinger scene stealing eggs.
+- [ ] Level 3 Пещерите: darker look, hidden eggs, falling rocks.
 - [ ] Level select of unlocked levels + save progress.
 
-### Phase 5 – Boss (Level 5)
-- [ ] Spinosaurus: walks, charges, roar shockwave to jump over.
-- [ ] Health bar with 5 hits.
-- [ ] Ending: the Spinosaurus calms down and swims away.
-- [ ] Win screen with Ryder: „Браво, кученца!“
+### Phase 5 – Level 4 and the grumpy Spinosaurus
+- [ ] Lava pools (Marshall's water turns them to stone for a few seconds), fire.
+- [ ] Spinosaurus boss: stomps (shockwave to jump over), charges, tail swipe.
+- [ ] Calm bar with 5 hits (jump on her back or use an ability).
+- [ ] Ending: she calms down; Timi explains Humdinger took her eggs.
 
-### Phase 6 – Polish and release
+### Phase 6 – Level 5 and Humdinger (final boss)
+- [ ] Chase section: Humdinger runs away with an egg bag and drops eggs.
+- [ ] Boss arena: he jumps between platforms and throws mud balls.
+- [ ] 5 hits to catch him; Chase's net and Glachka's roar stun him.
+- [ ] Ending: all eggs go back to the Spinosaurus. Win screen with Ryder: „Браво, кученца!“
+
+### Phase 7 – Polish and release
 - [ ] Pause menu, "How to play" screen.
 - [ ] Balance speeds, jumps and difficulty.
 - [ ] Test in Chrome, Edge, Firefox.
@@ -100,11 +108,12 @@ Every file starts with a header comment. Every function has a short comment.
 ## 5. Gameplay rules
 
 - **Lives:** 3. A hit without a badge = lose a life and restart from the last checkpoint.
+- **Dangers:** lava, fire, falling rocks, thorn bushes, boss attacks. No robots, no small enemies.
 - **Badge:** absorbs one hit.
 - **Coins:** 100 coins = +1 life.
+- **Eggs:** each level needs a set number of eggs (shown as `🥚 3/10` in the HUD).
 - **Timer:** 300 seconds per level.
-- **Score:** coin 10, egg 50, sleeping dino 100, rescued baby dino 500, time bonus.
-- **Enemies:** jump on a dino or use your ability → it falls asleep for 5 seconds.
+- **Score:** coin 10, egg 50, rescued baby dino 500, boss calmed/caught 1000, time bonus.
 
 ## 6. Images
 
@@ -114,7 +123,7 @@ Every file starts with a header comment. Every function has a short comment.
 | characters/marshall.png, chase.png, rubble.png, skye.png, glachka.png | Playable heroes |
 | helpers/ryder.png, timi.png, rex.png | Helpers |
 | helpers/baby-trex.png | Lost baby dino |
-| enemies/triceratops.png | Enemy |
+| helpers/triceratops.png | Friendly checkpoint |
 | backgrounds/menu.jpg | Main menu |
 
 All sprites are 256×256, transparent, facing right.
@@ -124,9 +133,10 @@ Original 1024 px images stay in `images/` as a backup.
 | File | Size | Priority |
 |------|------|----------|
 | enemies/spinosaurus.png | 512×512 | High |
+| enemies/humdinger.png | 256×256 | High |
 | backgrounds/level1.png … level5.png | 1344×756, empty landscape | High |
-| enemies/pterodactyl.png | 256×256 | Medium |
-| tiles, items | 64×64 | Low (drawn in code) |
+| items/egg.png | 64×64 | Low (drawn in code) |
+| tiles, other items | 64×64 | Low (drawn in code) |
 
 ## 7. Git workflow
 

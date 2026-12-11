@@ -10,22 +10,26 @@ The whole game is in **Bulgarian**. It runs in the browser and is hosted on **Gi
 ## Story / История
 
 A big storm throws the PAW Patrol ship onto an unknown tropical island full of dinosaurs.
-Mayor Humdinger starts digging on the island and wakes up the old volcano.
-The ground shakes, and the baby dinosaurs get lost all over the island.
-The angry **Spinosaurus** blames everyone and starts chasing the little dinos.
+**Mayor Humdinger** has come to the island too. He secretly steals dinosaur eggs to take back to Foggy Bottom.
+While digging for eggs, he wakes up the old volcano. The ground shakes and eggs roll away all over the island.
+The baby dinos get lost, and the big **Spinosaurus** becomes very grumpy – someone took her eggs!
 
-**Райдър** calls the pups on his radio: *"Нито една мисия не е твърде голяма, нито едно кученце не е твърде малко!"*
-One brave pup sets off to find the lost baby dinos.
-**Рекс**, the dino expert, and **Тими**, the big orange T. rex, help along the way.
-At the end, the pup must face the Spinosaurus and bring peace back to the island.
+**Райдър** calls the pups on his radio: *„Нито една мисия не е твърде голяма, нито едно кученце не е твърде малко!“*
+One brave pup sets off to gather the lost eggs and rescue the baby dinos.
+**Рекс**, **Тими** and a friendly **Трицератопс** help along the way.
+The pup calms the grumpy Spinosaurus and finally catches Humdinger to bring every egg back home.
 
 ## Gameplay / Как се играе
 
 - 1 player. Choose one of 5 heroes.
-- Run to the right, jump over gaps, collect paw coins and avoid obstacles.
-- In levels 1–4, find the **lost baby dino** and bring it to **Рекс** at the end of the level.
-- Level 5 is a boss fight against the **Spinosaurus**.
+- Run to the right, jump over gaps and avoid dangers like **lava pools**.
+- **Missions** (given by Райдър at the start of each level):
+  - gather the **lost eggs** (counter in the HUD),
+  - rescue the **lost baby dino** and bring it to **Рекс**,
+  - calm the **grumpy Spinosaurus** (level 4),
+  - catch **Mayor Humdinger** (level 5 – the final boss).
 - You have **3 lives**. Collect 100 paw coins for an extra life.
+- Touch the **Трицератопс** to save a checkpoint.
 - Each level has a timer. When time runs out, you lose a life.
 
 ### Controls / Управление
@@ -44,45 +48,49 @@ At the end, the pup must face the Spinosaurus and bring peace back to the island
 
 | Hero | Speed | Jump | Special ability (X) |
 |------|-------|------|---------------------|
-| **Маршал** | ●●●○ | ●●●○ | **Водна струя** – puts out fires and makes dinos fall asleep |
-| **Чейс** | ●●●● | ●●●○ | **Мрежа** – throws a net that stops a dino |
-| **Ръбъл** | ●●○○ | ●●○○ | **Лопата** – breaks stone blocks and finds hidden bonuses |
-| **Скай** | ●●●○ | ●●●● | **Полет** – double jump and slow gliding |
-| **Глъчка** | ●●○○ | ●●●○ | **Рев** – a loud roar that pushes back all nearby dinos |
+| **Маршал** | ●●●○ | ●●●○ | **Водна струя** – cools lava into stone for a while and puts out fires |
+| **Чейс** | ●●●● | ●●●○ | **Мрежа** – throws a net that slows down a boss and grabs far‑away eggs |
+| **Ръбъл** | ●●○○ | ●●○○ | **Лопата** – breaks rocks and digs out hidden eggs |
+| **Скай** | ●●●○ | ●●●● | **Полет** – double jump and slow gliding over lava |
+| **Глъчка** | ●●○○ | ●●●○ | **Рев** – a loud roar that breaks cracked rocks and stuns a boss |
 
 ### Helpers / Помощници
 
-- **Райдър** – gives the mission at the start of every level through his radio.
-- **Тими** – the big orange T. rex. He stands at checkpoints and gives hints.
-- **Рекс** – the dino expert in a wheelchair. He waits at the end of each level and shares a dino fact.
+- **Райдър** – gives the missions through his radio.
+- **Трицератопс** – a friendly checkpoint. Touch him to save your place.
+- **Тими** – the big orange T. rex. Gives hints and helps in the boss fights.
+- **Рекс** – the dino expert in a wheelchair. Waits at the end of each level and shares a dino fact.
+- **Бебе T‑рекс** – the lost baby dino you rescue.
 
-### Dinos / Динозаври
+### Enemies and dangers / Опасности
 
-- **Бебе T‑рекс** – the lost baby dino you must rescue in levels 1–4.
-- **Трицератопс** – walks back and forth. Jump on it to make it fall asleep for a while.
-- **Птеродактил** – flies in waves (from level 2).
-- **Спинозавър** – the final boss in level 5.
+- **Лава** – lava pools. Jump over them (Маршал can cool them down).
+- **Огън и падащи камъни** – fire and falling rocks near the volcano.
+- **Спинозавърът** – the big grumpy Spinosaurus. Boss of level 4.
+- **Кмет Хъмдинджър** – steals the eggs. The ultimate boss in level 5.
 
-> The game is child‑friendly: no one gets hurt. Dinos only fall asleep or run away.
+> No robots in the game. The game is child‑friendly: no one gets hurt.
+> The Spinosaurus calms down and Humdinger is caught.
 
 ## Levels / Нива
 
-| # | Name | What's new |
-|---|------|-----------|
-| 1 | **Плажът** | Easy start. Learn to run, jump and collect coins. |
-| 2 | **Джунглата** | Moving platforms and flying pterodactyls. |
-| 3 | **Пещерите** | Dark caves, stone blocks and hidden paths. |
-| 4 | **Вулканът** | Lava, fire and falling rocks. |
-| 5 | **Битка със Спинозавъра** | Boss fight. Jump on its head or use your ability 5 times. |
+| # | Name | Mission | Dangers |
+|---|------|---------|---------|
+| 1 | **Плажът** | Gather 10 eggs, rescue the baby dino | Gaps, water |
+| 2 | **Джунглата** | Gather 15 eggs, rescue the baby dino; Humdinger is seen stealing eggs | Thorn bushes, moving platforms |
+| 3 | **Пещерите** | Gather 15 hidden eggs, rescue the baby dino | Dark caves, falling rocks |
+| 4 | **Вулканът** | Gather 10 eggs and calm the grumpy Spinosaurus | Lava pools, fire |
+| 5 | **Хъмдинджър** | Chase and catch Humdinger, get all eggs back | Lava, his egg‑bag tricks |
 
 ## Features / Функции
 
 - Retro pixel‑art look and retro font.
 - Main menu, hero selection, mission screen, pause, win and game‑over screens.
-- HUD: hero, lives, coins, level, timer (like an 8‑bit game).
+- HUD: hero, lives, coins, eggs, level, timer.
 - Paw blocks – hit them from below to get a coin, an egg or a badge.
 - **PAW Patrol badge** – a shield that saves you from one hit.
-- Checkpoints at Тими.
+- Checkpoints at the Triceratops.
+- Two boss fights: the Spinosaurus and Humdinger.
 - Progress is saved in the browser (localStorage).
 - No sound for now (planned for later).
 
@@ -94,11 +102,11 @@ At the end, the pup must face the Spinosaurus and bring peace back to the island
 ## Project structure
 
 ```
-index.html            Game page
-css/style.css         Page styles
-js/                   Game code (plain JavaScript, no build tools)
-images/               Game images (see images/README.md)
-docs/DEVELOPMENT_PLAN.md  Development plan and progress
+index.html                 Game page
+css/style.css              Page styles
+js/                        Game code (plain JavaScript, no build tools)
+images/                    Game images (see images/README.md)
+docs/DEVELOPMENT_PLAN.md   Development plan and progress
 ```
 
 ## Documentation
