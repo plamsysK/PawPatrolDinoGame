@@ -2,7 +2,7 @@
   entities/helpers.js
   Friendly characters in the level:
     Checkpoint - the triceratops; touching him saves your place (respawn point)
-    BabyDino   - the lost baby T. rex; touching it makes it follow you
+    BabyDino   - the lost baby dino (T. rex, compsognathus...); touching it makes it follow you
     Timi       - the big orange T. rex at the finish; bring him the baby and the eggs
     EndSign    - the „КРАЙ“ sign at the end of the training level
     Glachka    - the little red T. rex; gives a hint when the hero comes close
@@ -78,8 +78,12 @@ Game.helpers = (function () {
 
   // ---------- Lost baby T. rex ----------
 
-  /** The lost baby dino, waiting on block (col,row) until the hero finds it. */
-  function BabyDino(col, row) {
+  /**
+   * The lost baby dino, waiting on block (col,row) until the hero finds it.
+   * image = picture name in assets.js (default the baby T. rex; levels can choose another baby).
+   */
+  function BabyDino(col, row, image) {
+    this.image = image || 'babyTrex';
     this.footX = col * T() + T() / 2;
     this.footY = (row + 1) * T();
     this.x = this.footX - 26;
@@ -113,7 +117,7 @@ Game.helpers = (function () {
     const fy = this.footY - cam.y;
     // little hops: excited while waiting, walking while following
     const hop = -Math.abs(Math.sin(this.time * (this.following ? 10 : 4))) * (this.following ? 4 : 6);
-    drawStanding(ctx, 'babyTrex', fx, fy + hop, 72, this.facingLeft);
+    drawStanding(ctx, this.image, fx, fy + hop, 72, this.facingLeft);
 
     // "!" bubble while waiting to be found
     if (!this.following) {

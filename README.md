@@ -62,7 +62,7 @@ The pup calms the grumpy Spinosaurus and finally catches Humdinger to bring ever
 - **Трицератопс** – a friendly checkpoint. Touch him to save your place.
 - **Тими** – the big orange T. rex. Waits at the end of each level and helps in the boss fights.
 - **Глъчка** – the little red T. rex (Rhubarb). Gives hints and dino facts along the way.
-- **Бебе T‑рекс** – the lost baby dino you rescue.
+- **Изгубените бебета** – the baby dinos you rescue: **бебе T‑рекс** (level 1), **бебе компсогнатус** (level 2), **бебе стегозавър** (level 3).
 
 ### Enemies and dangers / Опасности
 
@@ -80,8 +80,8 @@ The pup calms the grumpy Spinosaurus and finally catches Humdinger to bring ever
 |---|------|---------|---------|
 | – | **Тренировка** | Reach the КРАЙ sign; try your ability | Gaps, lava (no lives lost) |
 | 1 | **Плажът** | Gather 10 eggs, rescue the baby dino | Gaps, water |
-| 2 | **Джунглата** | Gather 15 eggs, rescue the baby dino; Humdinger is seen stealing eggs | Thorn bushes, moving platforms |
-| 3 | **Пещерите** | Gather 15 hidden eggs, rescue the baby dino | Dark caves, falling rocks |
+| 2 | **Джунглата** | Gather 15 eggs, rescue the baby compsognathus; Humdinger is seen stealing eggs | Thorn bushes, moving platforms |
+| 3 | **Пещерите** | Gather 15 hidden eggs, rescue the baby stegosaurus | Dark caves, falling rocks |
 | 4 | **Вулканът** | Gather 10 eggs and calm the grumpy Spinosaurus | Lava pools, fire |
 | 5 | **Хъмдинджър** | Chase and catch Humdinger, get all eggs back | Lava, his egg‑bag tricks |
 

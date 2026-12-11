@@ -20,6 +20,8 @@ Game.assets = (function () {
     timi: 'images/helpers/timi.png',
     glachka: 'images/helpers/glachka.png',
     babyTrex: 'images/helpers/baby-trex.png',
+    babyCompy: 'images/helpers/baby-compy.png',   // level 2: baby compsognathus
+    babyStego: 'images/helpers/baby-stego.png',   // level 3: baby stegosaurus
     triceratops: 'images/helpers/triceratops.png',
     humdinger: 'images/enemies/humdinger.png',
 

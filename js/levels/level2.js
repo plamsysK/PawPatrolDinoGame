@@ -3,7 +3,7 @@
   Level 2 – „Джунглата“ (the jungle).
   See js/tiles.js for the map characters and js/entities/hazards.js for movers.
 
-  Mission: gather all 15 eggs and bring the lost baby T. rex to Timi.
+  Mission: gather all 15 eggs and bring the lost baby compsognathus to Timi.
   New here:
     - thorn bushes (X): jump over them,
     - moving platforms: two slide over pits, one lifts you up a cliff,
@@ -19,9 +19,10 @@ Game.levels.level2 = {
   number: 2,
   name: 'ДЖУНГЛАТА',
   theme: 'jungle',
+  babyImage: 'babyCompy',   // the lost baby here is a little compsognathus
   next: 'level3',
   mission: '{hero}, Кмета Хъмдинджър е в джунглата и краде яйца! ' +
-           'Събери всички {eggs} яйца преди него и заведи бебето T-рекс при Тими.',
+           'Събери всички {eggs} яйца преди него и заведи бебето компсогнатус при Тими.',
   radio: 'Събери {eggs} яйца. Пази се от бодливите храсти!',
   hints: [
     'Пази се от бодливите храсти! Прескачай ги.',

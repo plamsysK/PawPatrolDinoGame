@@ -552,7 +552,7 @@ Game.screens.game = (function () {
       world.level.spawns.forEach((s) => {
         if (s.type === 'coin' || s.type === 'egg') world.items.push(new Game.items.Item(s.type, s.col, s.row));
         else if (s.type === 'checkpoint') world.checkpoints.push(new Game.helpers.Checkpoint(s.col, s.row));
-        else if (s.type === 'baby') world.baby = new Game.helpers.BabyDino(s.col, s.row);
+        else if (s.type === 'baby') world.baby = new Game.helpers.BabyDino(s.col, s.row, def.babyImage);
         else if (s.type === 'timi') world.timi = new Game.helpers.Timi(s.col, s.row);
         else if (s.type === 'sign') world.sign = new Game.helpers.EndSign(s.col, s.row);
         else if (s.type === 'rock') world.rocks.push(new Game.hazards.FallingRock(s.col, s.row));

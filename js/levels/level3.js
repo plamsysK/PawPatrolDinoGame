@@ -3,7 +3,7 @@
   Level 3 – „Пещерите“ (the caves). Dark, with a rock ceiling.
   See js/tiles.js for the map characters.
 
-  Mission: gather all 15 eggs and bring the lost baby T. rex to Timi.
+  Mission: gather all 15 eggs and bring the lost baby stegosaurus to Timi.
   New here:
     - falling rocks (K): they shake before they fall – keep running!
     - darker look: the light is around the pup,
@@ -21,9 +21,10 @@ Game.levels.level3 = {
   number: 3,
   name: 'ПЕЩЕРИТЕ',
   theme: 'cave',
+  babyImage: 'babyStego',   // the lost baby here is a little stegosaurus
   next: 'level4',   // level 4 is added in Phase 5
   mission: '{hero}, в тъмните пещери има скрити яйца! ' +
-           'Събери всички {eggs} яйца и заведи бебето T-рекс при Тими. Внимавай с падащите камъни!',
+           'Събери всички {eggs} яйца и заведи бебето стегозавър при Тими. Внимавай с падащите камъни!',
   radio: 'Търси скритите яйца - {eggs} са! Удряй лапичките.',
   hints: [
     'Камъните отгоре треперят, преди да паднат. Тичай!',
