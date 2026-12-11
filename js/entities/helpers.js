@@ -6,7 +6,7 @@
     Timi       - the big orange T. rex at the finish; bring him the baby and the eggs
     EndSign    - the „КРАЙ“ sign at the end of the training level
     Glachka    - the little red T. rex; gives a hint when the hero comes close
-    Humdinger  - the mayor with a bag of stolen eggs (short scene in level 2)
+    Humdinger  - the mayor holding a big stolen egg (short scene in level 2)
 
   All of them stand on the ground of the map block they were placed in.
   They face left, toward the hero who comes from the left.
@@ -76,7 +76,7 @@ Game.helpers = (function () {
     drawStanding(ctx, 'triceratops', fx, fy + hop, 120, true);
   };
 
-  // ---------- Lost baby T. rex ----------
+  // ---------- Lost baby dino ----------
 
   /**
    * The lost baby dino, waiting on block (col,row) until the hero finds it.
@@ -221,7 +221,7 @@ Game.helpers = (function () {
   // ---------- Mayor Humdinger (level 2 scene) ----------
 
   /**
-   * Humdinger stands on block (col,row) with a bag of stolen eggs.
+   * Humdinger stands on block (col,row) holding a big stolen dino egg.
    * When the scene starts he laughs, then runs away to the right.
    */
   function Humdinger(col, row) {
@@ -254,20 +254,10 @@ Game.helpers = (function () {
 
     // He looks at the hero (left) and turns right to run away.
     const faceLeft = this.state !== 'run';
-    // the bag of eggs on his back (drawn first, behind him)
-    const bagX = fx + (faceLeft ? 34 : -34);
-    const bagY = fy - 120 + bob;
-    ctx.fillStyle = '#8b5a2b';
-    ctx.strokeStyle = '#4e3012';
-    ctx.lineWidth = 3;
-    ctx.beginPath();
-    ctx.ellipse(bagX, bagY, 26, 32, -0.2, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.stroke();
-    Game.items.drawIcon(ctx, 'egg', bagX - 8, bagY - 30, 18);
-    Game.items.drawIcon(ctx, 'egg', bagX + 8, bagY - 32, 16);
-
     drawStanding(ctx, 'humdinger', fx, fy + bob, 170, faceLeft);
+
+    // one big stolen dino egg held in his hands (in front of him, at hand height)
+    Game.items.drawIcon(ctx, 'egg', fx + (faceLeft ? 4 : -4), fy - 78 + bob, 46);
 
     if (this.state === 'laugh') {
       const w = 260;

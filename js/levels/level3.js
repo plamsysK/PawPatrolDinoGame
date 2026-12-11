@@ -22,10 +22,11 @@ Game.levels.level3 = {
   name: 'ПЕЩЕРИТЕ',
   theme: 'cave',
   babyImage: 'babyStego',   // the lost baby here is a little stegosaurus
+  babyName: 'бебето стегозавър',  // used for {baby} in the texts
   next: 'level4',   // level 4 is added in Phase 5
   mission: '{hero}, в тъмните пещери има скрити яйца! ' +
-           'Събери всички {eggs} яйца и заведи бебето стегозавър при Тими. Внимавай с падащите камъни!',
-  radio: 'Търси скритите яйца - {eggs} са! Удряй лапичките.',
+           'Събери всички {eggs} яйца и заведи {baby} при Тими. Внимавай с падащите камъни!',
+  radio: 'Търси {eggs} скрити яйца и намери {baby}!',
   hints: [
     'Камъните отгоре треперят, преди да паднат. Тичай!',
     'Ръбъл и Рекс чупят напуканите скали. Зад тази има монети!'

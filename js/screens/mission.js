@@ -15,10 +15,11 @@ Game.screens.mission = (function () {
   let def = null;
   let time = 0;
 
-  /** Fills in {hero} and {eggs} in a level text. */
+  /** Fills in {hero}, {eggs} and {baby} (the level's lost baby) in a level text. */
   function fillText(text) {
     const eggs = new Game.Level(def).totalEggs;
-    return text.replace('{hero}', Game.session.hero.name).replace(/\{eggs\}/g, eggs);
+    return text.replace('{hero}', Game.session.hero.name).replace(/\{eggs\}/g, eggs)
+      .replace(/\{baby\}/g, def.babyName || 'бебето');
   }
 
   /** Starts the level. */

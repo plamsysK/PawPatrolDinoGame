@@ -16,7 +16,8 @@
   Every egg can be reached by every pup (no ability needed).
   The cracked rock (C) is just an obstacle: jump over it or smash it.
 
-  Texts: {hero} is replaced by the hero's name, {eggs} by the number of eggs.
+  Texts: {hero} is replaced by the hero's name, {eggs} by the number of eggs,
+  {baby} by babyName (the lost baby of this level).
 */
 
 Game.levels = Game.levels || {};
@@ -25,10 +26,11 @@ Game.levels.level1 = {
   number: 1,
   name: 'ПЛАЖЪТ',
   theme: 'beach',
+  babyName: 'бебето T-рекс',  // used for {baby} in the texts
   next: 'level2',
   mission: '{hero}, бурята разпиля динозавърските яйца по плажа! ' +
-           'Събери всички {eggs} яйца и намери изгубеното бебе T-рекс. Заведи го при Тими!',
-  radio: 'Събери {eggs} яйца и намери бебето T-рекс!',
+           'Събери всички {eggs} яйца и намери {baby}. Заведи го при Тими!',
+  radio: 'Събери {eggs} яйца и намери {baby}!',
   hints: [
     'Удари лапичките отдолу - в някои има яйца!',
     'Морската вода е опасна. Прескочи я!'

@@ -7,7 +7,7 @@
   New here:
     - thorn bushes (X): jump over them,
     - moving platforms: two slide over pits, one lifts you up a cliff,
-    - Mayor Humdinger (H) is seen with a bag of stolen eggs (short scene
+    - Mayor Humdinger (H) is seen with a big stolen egg (short scene
       when the hero reaches column sceneCol), then he runs away.
   Glachka (G) gives 3 hints. The triceratops (T) is the checkpoint.
   Every egg can be reached by every pup (tested with Rubble, the lowest jumper).
@@ -20,10 +20,11 @@ Game.levels.level2 = {
   name: 'ДЖУНГЛАТА',
   theme: 'jungle',
   babyImage: 'babyCompy',   // the lost baby here is a little compsognathus
+  babyName: 'бебето компсогнатус',  // used for {baby} in the texts
   next: 'level3',
-  mission: '{hero}, Кмета Хъмдинджър е в джунглата и краде яйца! ' +
-           'Събери всички {eggs} яйца преди него и заведи бебето компсогнатус при Тими.',
-  radio: 'Събери {eggs} яйца. Пази се от бодливите храсти!',
+  mission: '{hero}, Кмета Хъмдингър е в джунглата и краде яйца! ' +
+           'Събери всички {eggs} яйца преди него и заведи {baby} при Тими.',
+  radio: 'Събери {eggs} яйца и намери {baby}! Пази се от бодливите храсти!',
   hints: [
     'Пази се от бодливите храсти! Прескачай ги.',
     'Скочи на дървената платформа - тя ще те превози!',

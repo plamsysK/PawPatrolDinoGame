@@ -2,7 +2,7 @@
   screens/game.js
   The gameplay screen. Runs one level:
    - the hero, the map, items (coins, eggs), paw blocks and the badge,
-   - helpers: triceratops checkpoint, lost baby T. rex, Timi at the finish,
+   - helpers: triceratops checkpoint, the lost baby dino, Timi at the finish,
    - dangers (lava, sea water, falling out), lives, timer and score,
    - Ryder's radio messages, the "mission complete" and "game over" panels.
    - the training level: no timer, no lives lost, the „КРАЙ“ sign opens level 1.
@@ -68,9 +68,10 @@ Game.screens.game = (function () {
 
   // ---------- Small helpers ----------
 
-  /** Replaces {hero} and {eggs} in a level text. */
+  /** Replaces {hero}, {eggs} and {baby} (the level's lost baby) in a level text. */
   function fillText(text) {
-    return text.replace('{hero}', Game.session.hero.name).replace(/\{eggs\}/g, world.level.totalEggs);
+    return text.replace('{hero}', Game.session.hero.name).replace(/\{eggs\}/g, world.level.totalEggs)
+      .replace(/\{baby\}/g, def.babyName || 'бебето');
   }
 
   function showMessage(text, seconds) {
@@ -244,7 +245,7 @@ Game.screens.game = (function () {
       if (!baby.following && overlaps(p, baby)) {
         baby.following = true;
         resetTrail({ x: baby.footX, y: baby.footY }); // the baby starts walking from its spot
-        showRadio(Game.texts.babyFound);
+        showRadio(fillText(Game.texts.babyFound));
         Game.effects.burst(world, baby.footX, baby.footY - 40, '#ffd23f', 16, { speed: 180 });
       }
       if (baby.following) {
@@ -267,7 +268,7 @@ Game.screens.game = (function () {
           completeLevel();
         } else if (!timiTalking) {
           const missing = world.level.totalEggs - eggs;
-          showMessage(baby && !baby.following ? Game.texts.timiNeedBaby : Game.texts.timiNeedEggs + missing, 2.5);
+          showMessage(baby && !baby.following ? fillText(Game.texts.timiNeedBaby) : Game.texts.timiNeedEggs + missing, 2.5);
         }
         timiTalking = true;
       } else {

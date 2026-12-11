@@ -41,9 +41,9 @@ Game.texts = {
   badgeGot: 'ЗНАЧКА! ПАЗИ ТЕ ОТ 1 УДАР',
   extraLife: '+1 ЖИВОТ!',
   checkpoint: 'ТРИЦЕРАТОПСЪТ ЗАПАЗИ МЯСТОТО ТИ!',
-  babyFound: 'Браво! Бебето е с теб. Заведи го при Тими!',
+  babyFound: 'Браво! Намери {baby}. Заведи го при Тими!',  // {baby} = babyName of the level
   allEggs: 'Всички яйца са събрани! Към Тими!',
-  timiNeedBaby: 'ТИМИ: Доведи изгубеното бебе!',
+  timiNeedBaby: 'ТИМИ: Доведи {baby}!',
   timiNeedEggs: 'ТИМИ: Още яйца: ',
 
   // Level complete
@@ -63,8 +63,8 @@ Game.texts = {
 
   // Helpers and Humdinger (Phase 4)
   glachkaName: 'ГЛЪЧКА:',
-  humdingerLine: 'Ха-ха! Тези яйца ще са мои! Хъмдинджър винаги печели!',
-  humdingerRadio: 'Хъмдинджър краде яйца! Събери ги преди него!',
+  humdingerLine: 'Ха-ха! Тези яйца ще са мои! Хъмдингър винаги печели!',
+  humdingerRadio: 'Хъмдингър краде яйца! Събери ги преди него!',
   newRecord: 'НОВ РЕКОРД!',
 
   // Level select (Phase 4)

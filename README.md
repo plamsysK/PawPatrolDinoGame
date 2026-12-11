@@ -69,7 +69,7 @@ The pup calms the grumpy Spinosaurus and finally catches Humdinger to bring ever
 - **Лава** – lava pools. Jump over them (Маршал can cool them down).
 - **Огън и падащи камъни** – fire and falling rocks near the volcano.
 - **Спинозавърът** – the big grumpy Spinosaurus. Boss of level 4.
-- **Кмет Хъмдинджър** – steals the eggs. The ultimate boss in level 5.
+- **Кмет Хъмдингър** – steals the eggs. The ultimate boss in level 5.
 
 > No robots in the game. The game is child‑friendly: no one gets hurt.
 > The Spinosaurus calms down and Humdinger is caught.
@@ -83,7 +83,7 @@ The pup calms the grumpy Spinosaurus and finally catches Humdinger to bring ever
 | 2 | **Джунглата** | Gather 15 eggs, rescue the baby compsognathus; Humdinger is seen stealing eggs | Thorn bushes, moving platforms |
 | 3 | **Пещерите** | Gather 15 hidden eggs, rescue the baby stegosaurus | Dark caves, falling rocks |
 | 4 | **Вулканът** | Gather 10 eggs and calm the grumpy Spinosaurus | Lava pools, fire |
-| 5 | **Хъмдинджър** | Chase and catch Humdinger, get all eggs back | Lava, his egg‑bag tricks |
+| 5 | **Хъмдингър** | Chase and catch Humdinger, get all eggs back | Lava, his egg‑bag tricks |
 
 ## Features / Функции
 

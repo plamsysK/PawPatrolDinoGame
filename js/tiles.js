@@ -20,7 +20,7 @@
       o  paw coin
       e  lost dino egg
       T  triceratops checkpoint
-      b  lost baby T. rex
+      b  lost baby dino (the level's babyImage and babyName say which one)
       F  Timi at the finish
       E  end sign „КРАЙ“ (training level)
       G  Glachka with a hint (texts in the level's hints list, left to right)
