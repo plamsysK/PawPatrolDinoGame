@@ -80,17 +80,24 @@ Game.humdinger = (function () {
 
   // ---------- The chase ----------
 
-  /** Humdinger at block (col,row) at the start of the chase. chase = level.chase. */
+  /**
+   * Humdinger at block (col,row) at the start of the chase. chase = level.chase:
+   *   stops = columns where he waits for the pup, drops = how many eggs fall out of his bag.
+   * One egg falls out on each of the first runs, CHASE_DROP_AFTER blocks after he leaves a stop,
+   * so the pup is close and sees it happen.
+   */
   function Runner(col, row, chase) {
     this.footX = col * T() + T() / 2;
     this.footY = (row + 1) * T();
     this.stops = chase.stops.map((c) => c * T() + T() / 2);
-    this.drops = chase.drops.slice();   // columns where he still has to drop an egg
+    this.eggsLeft = chase.drops;        // eggs that still have to fall out of the bag
     this.stop = 0;                      // index of the stop he runs to next
-    this.state = 'wait';                // wait | laugh | run | gone
+    this.state = 'wait';                // wait | laugh | run | oops | gone
     this.timer = 0;
     this.time = 0;
     this.line = 0;                      // which chase line he says when he laughs
+    this.runStartX = this.footX;        // where the current run started
+    this.dropped = false;               // true once this run's egg has fallen out
   }
 
   /** True once he has run into the arena. */
@@ -98,14 +105,19 @@ Game.humdinger = (function () {
     return this.state === 'gone';
   };
 
-  /** Drops one egg from the bag onto the ground in column col. */
-  Runner.prototype.dropEgg = function (world, col) {
-    const y = groundY(world.level, col);
-    if (y === null) return;
+  /**
+   * An egg falls out of the bag: it flies in a small arc and lands on the ground
+   * in column col (ground top y); then it is a real egg the pup can pick up.
+   */
+  Runner.prototype.dropEgg = function (world, col, y) {
     const row = y / T() - 1;
-    world.items.push(new Game.items.Item('egg', col, row));
-    world.addEffect(new Game.effects.FloatText(col * T() + T() / 2, y - 80, Game.texts.humdingerOops, '#ffffff'));
-    Game.effects.burst(world, col * T() + T() / 2, y - 20, '#fff3d6', 8, { speed: 140 });
+    const landX = col * T() + T() / 2;
+    // pushed straight into the effects list (not addEffect), so the egg can never get lost
+    world.effects.push(new Game.effects.EggFly(this.footX - 34, this.footY - 70, landX, y - 17, 0, {
+      arc: 70,
+      time: 0.6,
+      onLand: (w) => { w.items.push(new Game.items.Item('egg', col, row)); }
+    }));
   };
 
   Runner.prototype.update = function (dt, world) {
@@ -122,19 +134,35 @@ Game.humdinger = (function () {
       }
     } else if (this.state === 'laugh') {
       this.timer -= dt;
-      if (this.timer <= 0) this.state = 'run';
+      if (this.timer <= 0) {
+        this.state = 'run';
+        this.runStartX = this.footX;
+        this.dropped = false;
+      }
     } else if (this.state === 'run') {
       const target = this.stops[this.stop];
       this.footX = Math.min(target, this.footX + C.CHASE_SPEED * dt);
-      // drop the eggs he passes
-      while (this.drops.length && this.footX >= this.drops[0] * T() + T() / 2) {
-        this.dropEgg(world, this.drops.shift());
+      // a little after he starts running, an egg falls out (only where there is ground)
+      if (!this.dropped && this.eggsLeft > 0 && this.footX - this.runStartX >= C.CHASE_DROP_AFTER * T()) {
+        const col = Math.floor(this.footX / T());
+        const y = groundY(world.level, col);
+        if (y !== null) {
+          this.dropped = true;
+          this.eggsLeft -= 1;
+          this.dropEgg(world, col, y);
+          this.state = 'oops';
+          this.timer = C.CHASE_OOPS_TIME;
+        }
       }
-      if (this.footX >= target) {
+      if (this.state === 'run' && this.footX >= target) {
         this.stop += 1;
         this.line += 1;
         this.state = this.stop >= this.stops.length ? 'gone' : 'wait';
       }
+    } else if (this.state === 'oops') {
+      // he stops for a moment and looks back at the egg, then runs on
+      this.timer -= dt;
+      if (this.timer <= 0) this.state = 'run';
     }
 
     // follow the ground (he simply leaps over gaps and lava)
@@ -150,14 +178,18 @@ Game.humdinger = (function () {
     const fx = this.footX - cam.x;
     const fy = this.footY - cam.y;
     const running = this.state === 'run';
-    const bob = running ? -Math.abs(Math.sin(this.time * 14)) * 10 : 0;
-    // he looks back at the pup while waiting, and runs to the right
+    const bob = running ? -Math.abs(Math.sin(this.time * 16)) * 10 : 0;
+    const shake = this.state === 'oops' ? Math.sin(this.time * 40) * 3 : 0;
+    // he looks back at the pup while waiting (and at the lost egg), and runs to the right
     const faceLeft = !running;
     drawBag(ctx, fx + (faceLeft ? 34 : -34), fy - 60 + bob);
-    drawMayor(ctx, fx, fy + bob, faceLeft);
+    drawMayor(ctx, fx + shake, fy + bob, faceLeft);
     if (this.state === 'laugh') {
       const lines = Game.texts.chaseLines;
       drawBubble(ctx, fx, fy - DRAW_SIZE - 10, lines[this.line % lines.length]);
+    } else if (this.state === 'oops') {
+      Game.draw.text(ctx, Game.texts.humdingerOops, fx, fy - DRAW_SIZE - 14,
+        { size: 16, align: 'center', baseline: 'middle', color: '#ffd23f', outlineWidth: 2 });
     }
   };
 

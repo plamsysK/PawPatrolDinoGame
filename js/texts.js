@@ -88,7 +88,7 @@ Game.texts = {
   // Level 5 and Humdinger (Phase 6). Level 5 replaces some texts above with its own (see level5.js "texts").
   chaseLines: [
     'Ха-ха! Не можеш да ме хванеш!',
-    'Опа! Изпуснах едно яйце!',
+    'Хвани ме, ако можеш!',
     'Тези яйца са мои! Хъмдингър винаги печели!',
     'Чао-чао, кученце!',
     'Хайде в моята арена!'

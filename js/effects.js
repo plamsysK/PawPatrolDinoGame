@@ -264,13 +264,20 @@ Game.effects = (function () {
   // ---------- Egg flying home (level 5 ending) ----------
 
   /**
-   * An egg that flies in an arc from (x0,y0) to (x1,y1) after "delay" seconds
-   * (Humdinger's bag -> mama Spinosaurus). A little sparkle when it lands.
+   * An egg that flies in an arc from (x0,y0) to (x1,y1) after "delay" seconds.
+   * Used for the eggs going back to mama Spinosaurus (level 5 ending) and for the eggs
+   * that fall out of Humdinger's bag during the chase.
+   * options: arc (height of the arc in px, default 140), time (flight seconds, default 0.9),
+   *          onLand(world) (called when the egg lands, e.g. to put a real egg on the ground).
    */
-  function EggFly(x0, y0, x1, y1, delay) {
+  function EggFly(x0, y0, x1, y1, delay, options) {
+    const o = options || {};
     this.x0 = x0; this.y0 = y0;
     this.x1 = x1; this.y1 = y1;
     this.delay = delay || 0;
+    this.arc = o.arc === undefined ? 140 : o.arc;
+    this.time = o.time || 0.9;
+    this.onLand = o.onLand || null;
     this.k = 0;     // 0..1 progress of the flight
   }
 
@@ -279,9 +286,10 @@ Game.effects = (function () {
       this.delay -= dt;
       return true;
     }
-    this.k += dt / 0.9;
+    this.k += dt / this.time;
     if (this.k >= 1) {
       burst(world, this.x1, this.y1, '#ffd23f', 6, { speed: 120 });
+      if (this.onLand) this.onLand(world);
       return false;
     }
     return true;
@@ -290,7 +298,7 @@ Game.effects = (function () {
   EggFly.prototype.draw = function (ctx, cam) {
     if (this.delay > 0) return;
     const x = this.x0 + (this.x1 - this.x0) * this.k;
-    const y = this.y0 + (this.y1 - this.y0) * this.k - Math.sin(this.k * Math.PI) * 140;
+    const y = this.y0 + (this.y1 - this.y0) * this.k - Math.sin(this.k * Math.PI) * this.arc;
     Game.items.drawIcon(ctx, 'egg', x - cam.x, y - cam.y, 24);
   };
 

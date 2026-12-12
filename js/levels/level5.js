@@ -6,7 +6,8 @@
   Mission: chase Mayor Humdinger, gather all 10 eggs, then catch him.
     1. The chase: Humdinger (H) runs away with a bag of stolen eggs.
        He waits at every stop in chase.stops until the hero comes close, laughs and runs on.
-       On the way he drops one egg at every column in chase.drops (they count as level eggs).
+       On each of the first chase.drops runs, an egg falls out of his bag right after he starts
+       running, close to the pup (they count as level eggs).
     2. The eggs open the gate (D). Behind it is the arena (see js/entities/humdinger.js):
        Humdinger (Z) hops between the platforms in arena.perches and throws mud balls.
        Jump on him when he is tired (sitting on the ground) or dizzy (Chase's net,
@@ -36,10 +37,10 @@ Game.levels.level5 = {
     perches: [{ col: 95.5, row: 7 }, { col: 89.5, row: 7 }],
     ground: [91, 94]                                          // ground spots (between the platforms)
   },
-  // the chase: where Humdinger waits and where he drops an egg (map columns)
+  // the chase: where Humdinger waits (map columns) and how many eggs fall out of his bag
   chase: {
-    stops: [30, 47, 65, 81, 88],   // the last stop is inside the arena: there he becomes the boss
-    drops: [21, 39, 56, 74]
+    stops: [30, 44, 57, 76, 88],   // the last stop is inside the arena: there he becomes the boss
+    drops: 4                       // eggs land at columns 14, 32, 46 and 59 (2 blocks after a stop)
   },
   movers: [
     { col: 49, row: 10, w: 2, dx: 4, speed: 90 }   // over the big gap

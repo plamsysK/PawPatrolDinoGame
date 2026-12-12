@@ -84,7 +84,7 @@ Game.Level = (function () {
       this.grid.push(row);
     }
     // level 5: eggs that Humdinger drops during the chase count too
-    if (def.chase) this.totalEggs += def.chase.drops.length;
+    if (def.chase) this.totalEggs += def.chase.drops;
   }
 
   /** Returns the map character at (col,row). Sides count as walls, below as air. */
