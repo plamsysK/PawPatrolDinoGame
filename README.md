@@ -47,7 +47,7 @@ The pup calms the grumpy Spinosaurus and finally catches Humdinger to bring ever
 | How to play (main menu) | H |
 
 On phones and tablets big buttons appear in two columns beside the game (they never cover it):
-left - ESC, ПАУЗА and ◀ ▶; right - ENTER, УМЕНИЕ and СКОК.
+left - ESC (opens the pause menu in a level) and big ◀ above ▶; right - ENTER, УМЕНИЕ and СКОК.
 Hold the phone sideways (landscape).
 
 ## Characters / Герои

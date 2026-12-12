@@ -2,6 +2,17 @@
   config.js
   Global namespace and game-wide constants.
   Every other script adds its module to the shared "Game" object.
+
+  This file must be loaded first (see index.html): it creates window.Game.
+
+  Public API:
+    Game.config           - all tuning numbers of the game (read-only by convention)
+    Game.config.VERSION   - release number taken from the ?v=N link of this script
+
+  Units: distances in game pixels (the canvas is 960 x 540, one block is 48 px),
+  speeds in px/s, accelerations in px/s², times in seconds.
+  Other modules read the values as C = Game.config (e.g. C.TILE, C.GRAVITY).
+  Changing a value here changes the whole game; no other file needs to change.
 */
 
 // One global object holds every module of the game (no build tools needed).
@@ -9,7 +20,10 @@ window.Game = window.Game || {};
 
 Game.config = {
   // Internal drawing size of the canvas (16:9). CSS scales it to the window.
+  // All game coordinates use this size, whatever the real screen size is.
+  // Width of the game picture (game pixels).
   WIDTH: 960,
+  // Height of the game picture (game pixels).
   HEIGHT: 540,
 
   // Share of the window the game uses (0.8 = 20% smaller than full size).
@@ -17,10 +31,12 @@ Game.config = {
   DISPLAY_SCALE: 0.8,
 
   // Retro pixel font (supports Cyrillic). Falls back to monospace if offline.
+  // CSS font-family string used for every canvas text (see draw.js).
   FONT_FAMILY: '"Press Start 2P", monospace',
   TEXT_STRETCH_Y: 1.05,      // letters are drawn 5% taller (easier to read small text), see draw.js
 
   // Longest time step allowed per frame (seconds). Avoids huge jumps after a lag.
+  // 1/20 s: below 20 frames per second the game slows down instead of skipping.
   MAX_DT: 1 / 20,
 
   // ---- World and physics ----
@@ -33,8 +49,10 @@ Game.config = {
   PLAYER_H: 60,          // collision box height
   PLAYER_DRAW: 96,       // size the hero picture is drawn at
   RUN_SPEED_BASE: 200,   // run speed = base + stat * per-point (stat 1..4)
+  // extra run speed for every point of the pup's speed stat (px/s)
   RUN_SPEED_PER_POINT: 40,
   JUMP_SPEED_BASE: 560,  // jump speed = base + stat * per-point (stat 1..4)
+  // extra jump speed for every point of the pup's jump stat (px/s)
   JUMP_SPEED_PER_POINT: 50,
   ACCELERATION: 2200,    // how fast the hero speeds up (px/s²)
   FRICTION: 2600,        // how fast the hero slows down on the ground (px/s²)
@@ -51,6 +69,8 @@ Game.config = {
   START_LIVES: 3,        // lives at the start of the game
   LEVEL_TIME: 300,       // seconds per level
   COINS_FOR_LIFE: 100,   // paw coins needed for an extra life
+  // Points: coin and egg when picked up, baby when a baby-level is done,
+  // boss when a boss level is done, timeBonus for every second left on the clock.
   SCORE: { coin: 10, egg: 50, baby: 500, boss: 1000, timeBonus: 5 }, // timeBonus = points per second left
   BADGE_SAFE_TIME: 1.5,  // seconds of safety after the badge saves you
   RADIO_TIME: 4.5,       // seconds Ryder's radio message stays on screen
@@ -86,18 +106,26 @@ Game.config = {
   MUD_LOB_SPEED: 480,        // upward speed of a mud ball when he throws it (px/s)
 
   // Length of the fade between screens (seconds).
+  // The new screen starts black and fades in over this time (see main.js).
   FADE_TIME: 0.3,
 
   // Key used to remember data in the browser (sessionStorage, see js/save.js).
+  // Changing it forgets all saved progress.
   STORAGE_KEY: 'pawPatrolDinoGame',
 
-  // Main colors of the user interface.
+  // Main colors of the user interface (CSS color strings).
   COLORS: {
+    // titles, labels and highlights (HUD labels, speaker names, selected items)
     yellow: '#ffd23f',
+    // dark brown outline drawn around texts (default in draw.js)
     outline: '#3a1f04',
+    // normal text color
     white: '#ffffff',
+    // dark blue for backgrounds and text on light panels
     dark: '#1d2b53',
+    // light cream fill of panels
     panel: '#f4f1e6',
+    // dark blue border of panels
     panelBorder: '#2c3e70'
   }
 };

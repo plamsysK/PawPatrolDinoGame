@@ -5,16 +5,30 @@
   Keys: Enter (or a click) goes to the main menu, Esc goes to the level select.
 
   Opened with: Game.changeScreen('win')
+  (by js/screens/game.js after the level marked "final: true" is done).
+
+  Screen flow: game (final level) -> win -> menu (Enter) or levels (Esc).
+  Inputs: confirm (Enter), jump (Space) or a click/tap anywhere -> menu;
+          back (Esc) -> level select. There are no button rectangles here.
+  The score shown is Game.session.score (the whole game so far).
+  Public API: Game.screens.win = { enter, update, draw }.
 */
 
+// Shared table of all screens (each screen file adds one entry).
 Game.screens = Game.screens || {};
 
 Game.screens.win = (function () {
+  // Colors of the confetti pieces (a random one for each piece).
   const CONFETTI_COLORS = ['#ffd23f', '#d8402f', '#2f6fd0', '#7ad957', '#ff8fb0', '#ffffff'];
+  // Seconds since the screen opened (title pulse, pup hops, blinking hint).
   let time = 0;
   let confetti = [];   // { x, y, vy, size, color, spin }
 
-  /** Makes one piece of confetti somewhere above the screen. */
+  /**
+   * Makes one piece of confetti somewhere above the screen.
+   * @param {boolean} anywhere - true: anywhere on the screen (the first pieces when it opens)
+   * @returns {{x:number, y:number, vy:number, size:number, color:string, spin:number}}
+   */
   function newPiece(anywhere) {
     const C = Game.config;
     return {
@@ -28,12 +42,17 @@ Game.screens.win = (function () {
   }
 
   return {
+    /** Called when the screen opens (no data needed). Fills the screen with 80 confetti pieces. */
     enter() {
       time = 0;
       confetti = [];
       for (let i = 0; i < 80; i++) confetti.push(newPiece(true));
     },
 
+    /**
+     * Moves the confetti and reads the keys.
+     * @param {number} dt - seconds since the last frame
+     */
     update(dt) {
       time += dt;
       const C = Game.config;
@@ -51,6 +70,11 @@ Game.screens.win = (function () {
       }
     },
 
+    /**
+     * Draws the sunset sky, title, Ryder and Timi, the 5 hopping pups,
+     * the final score, the blinking hint and the confetti.
+     * @param {CanvasRenderingContext2D} ctx
+     */
     draw(ctx) {
       const C = Game.config;
 

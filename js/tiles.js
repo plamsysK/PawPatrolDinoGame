@@ -4,6 +4,8 @@
   Blocks are drawn in code with a retro pixel look, so no tile images are needed.
 
   Map characters (used in js/levels/*.js):
+  (Solid = in the SOLID table below; physics.js cannot pass through it.
+   Danger = physics.touchesHazard() reports it: L, W, X.)
     Blocks
       .  empty air
       #  ground (grass or sand on top, depending on the level theme)
@@ -16,35 +18,84 @@
       Y  paw block with an egg   (hit it from below)
       B  paw block with a badge  (hit it from below)
     Things placed on the map (become air; see level.spawns)
-      @  start position of the hero
-      o  paw coin
-      e  lost dino egg
-      T  triceratops checkpoint
-      b  lost baby dino (the level's babyImage and babyName say which one)
-      F  Timi at the finish
-      E  end sign „КРАЙ“ (training level)
-      G  Glachka with a hint (texts in the level's hints list, left to right)
-      K  falling rock hanging from the ceiling
-      H  Mayor Humdinger (short scene in level 2; in level 5 he runs away with the eggs – the level's chase)
-      J  fire jet: a vent in the ground that shoots fire up now and then (stays a solid block)
-      Z  the boss: the grumpy Spinosaurus (level 4) or Humdinger (level 5); the arena is set in the level's arena
-      D  boss gate: a solid stone gate that opens when all eggs are gathered
+    The word in [brackets] is the spawn "type" that js/screens/game.js reads.
+      @  start position of the hero (sets level.start, not a spawn)
+      o  paw coin                                              [coin]
+      e  lost dino egg (counts in totalEggs)                   [egg]
+      T  triceratops checkpoint                                [checkpoint]
+      b  lost baby dino (the level's babyImage and babyName say which one)   [baby]
+      F  Timi at the finish                                    [timi]
+      E  end sign „КРАЙ“ (training level)                      [sign]
+      G  Glachka with a hint (texts in the level's hints list, left to right)  [hint]
+      K  falling rock hanging from the ceiling                 [rock]
+      H  Mayor Humdinger (short scene in level 2; in level 5 he runs away with the eggs – the level's chase)  [humdinger]
+      Z  the boss: the grumpy Spinosaurus (level 4) or Humdinger (level 5); the arena is set in the level's arena  [boss]
+    Special
+      J  fire jet: a vent in the ground that shoots fire up now and then.
+         Adds a [fire] spawn AND stays in the map as V (solid vent block).
+      D  boss gate: a solid gate (wooden bars) that opens when all eggs are gathered
+         (stays in the map; openGate() turns it into Q).
     Moving platforms are listed in the level's movers list (see js/entities/hazards.js).
+    Any other character is kept in the grid but acts like air (not solid, not drawn).
+    Short rows are padded with "." on the right.
+    Outside the map: left and right of it count as stone (invisible walls),
+    above and below it count as air (so the hero can fall out of the bottom).
 
   Internal only:
     R  cooled lava (solid, turns back into lava after LAVA_COOL_TIME seconds)
     U  used paw block (solid, empty)
     V  fire vent (solid; the flame itself is a FireJet in js/entities/hazards.js)
     Q  open boss gate (air; becomes D again when the boss fight starts)
+
+  Level object fields (new Game.Level(def)):
+    def        the level definition object it was built from (js/levels/*.js)
+    name       def.name
+    theme      'jungle' (default), 'beach', 'cave' or 'volcano' (ground colors)
+    rows, cols map size in blocks (cols = longest row)
+    width, height  map size in pixels (cols * TILE, rows * TILE)
+    grid       grid[row][col] = map character (changes while playing)
+    cooled     { "row,col": seconds } cooled lava (R) left before it melts
+    bumps      { "row,col": seconds } paw blocks that are bouncing after a hit
+    spawns     [{ type, col, row }] things for game.js to create (see legend)
+    start      { x, y } top-left pixel of the "@" block (default: one tile in)
+    totalEggs  "e" eggs + "Y" egg paw blocks + def.chase.drops (level 5)
+    time       seconds since the level started (animations)
+
+  Public API:
+    new Game.Level(def)            parse the map
+    get(col, row) / set(col, row, ch)   read / write one map character
+    isSolid(col, row)              true for solid blocks
+    hitPawBlock(col, row)          'coin' | 'egg' | 'badge' | null
+    coolLava(col, row)             Marshall's water: lava -> stone (R)
+    breakRock(col, row)            Rubble / Rex: removes a C block
+    openGate() / closeGate() / hasClosedGate() / gateCol()   the boss gate
+    replaceAll(from, to)           swap every block of one kind
+    update(dt)                     timers (cooled lava, paw bounces, time)
+    draw(ctx, camera)              draws the visible blocks
+
+  How it is used:
+    js/screens/game.js builds a Level when a mission starts, creates the
+    entities from level.spawns, and calls update() and draw() each frame.
+    js/physics.js asks isSolid() / get(). The abilities (js/effects.js,
+    js/player.js) call coolLava() and breakRock().
+
+  Config constants read: TILE, WIDTH, HEIGHT, LAVA_COOL_TIME.
+  Also calls Game.draw.pawPrint() for paw blocks.
 */
 
 Game.Level = (function () {
+  // Map characters that block movement (see physics.js).
+  // Spawn characters -> spawn type names (these become air in the grid).
   const SOLID = { '#': true, S: true, C: true, R: true, P: true, Y: true, B: true, U: true, V: true, D: true };
   const SPAWN_CHARS = { o: 'coin', e: 'egg', T: 'checkpoint', b: 'baby', F: 'timi', E: 'sign', G: 'hint', K: 'rock', H: 'humdinger', Z: 'boss' };
 
   /**
    * Creates a level from a definition (see js/levels/level1.js).
    * Short rows are padded with air so all rows have the same length.
+   * @constructor
+   * @param {object} def  level definition: name, theme, map (array of strings),
+   *                      and optional fields such as chase (with drops), movers, arena, hints
+   * Side effects: none outside the new object (def is not changed).
    */
   function Level(def) {
     const T = Game.config.TILE;
@@ -87,19 +138,35 @@ Game.Level = (function () {
     if (def.chase) this.totalEggs += def.chase.drops;
   }
 
-  /** Returns the map character at (col,row). Sides count as walls, below as air. */
+  /**
+   * Returns the map character at (col,row). Sides count as walls, above and below as air.
+   * @param {number} col  column (x / TILE)
+   * @param {number} row  row (y / TILE)
+   * @returns {string} one map character
+   */
   Level.prototype.get = function (col, row) {
     if (col < 0 || col >= this.cols) return 'S'; // invisible walls left/right
     if (row < 0 || row >= this.rows) return '.';
     return this.grid[row][col];
   };
 
-  /** Changes the map character at (col,row). */
+  /**
+   * Changes the map character at (col,row). Positions outside the map are ignored.
+   * @param {number} col
+   * @param {number} row
+   * @param {string} ch  new map character
+   */
   Level.prototype.set = function (col, row, ch) {
     if (row >= 0 && row < this.rows && col >= 0 && col < this.cols) this.grid[row][col] = ch;
   };
 
-  /** True if the block at (col,row) cannot be walked through. */
+  /**
+   * True if the block at (col,row) cannot be walked through.
+   * Outside the map: true on the left/right, false above/below (see get()).
+   * @param {number} col
+   * @param {number} row
+   * @returns {boolean}
+   */
   Level.prototype.isSolid = function (col, row) {
     return SOLID[this.get(col, row)] === true;
   };
@@ -107,6 +174,10 @@ Game.Level = (function () {
   /**
    * Hits a paw block from below. Returns what was inside
    * ('coin', 'egg', 'badge') or null if it was not a full paw block.
+   * Side effects: the block becomes U (used) and starts a 0.2 s bounce.
+   * @param {number} col
+   * @param {number} row
+   * @returns {string|null}
    */
   Level.prototype.hitPawBlock = function (col, row) {
     const contents = { P: 'coin', Y: 'egg', B: 'badge' }[this.get(col, row)];
@@ -119,6 +190,11 @@ Game.Level = (function () {
   /**
    * Turns the lava block at (col,row) and its left/right neighbors into stone.
    * If the hit block is deep inside the pool, the surface block above is used.
+   * Stone that is already cooled (R) in that row gets its timer reset to
+   * LAVA_COOL_TIME, so spraying keeps a bridge solid.
+   * @param {number} col
+   * @param {number} row
+   * @returns {boolean} true if at least one lava block turned into stone
    */
   Level.prototype.coolLava = function (col, row) {
     while (this.get(col, row - 1) === 'L') row -= 1; // climb to the lava surface
@@ -133,7 +209,13 @@ Game.Level = (function () {
     return cooledAny;
   };
 
-  /** Removes a cracked rock at (col,row). Returns true if one was broken. */
+  /**
+   * Removes a cracked rock at (col,row). Returns true if one was broken.
+   * The caller adds the rock pieces (particles).
+   * @param {number} col
+   * @param {number} row
+   * @returns {boolean}
+   */
   Level.prototype.breakRock = function (col, row) {
     if (this.get(col, row) !== 'C') return false;
     this.set(col, row, '.');
@@ -155,7 +237,11 @@ Game.Level = (function () {
     return this.grid.some((row) => row.indexOf('D') >= 0);
   };
 
-  /** Column of the first gate block (open or closed), or -1. */
+  /**
+   * Column of the first gate block (open or closed), or -1.
+   * Searches row by row from the top, so it returns the column of the topmost gate block.
+   * @returns {number}
+   */
   Level.prototype.gateCol = function () {
     for (let r = 0; r < this.rows; r++) {
       for (let c = 0; c < this.cols; c++) {
@@ -165,14 +251,22 @@ Game.Level = (function () {
     return -1;
   };
 
-  /** Replaces every block "from" with "to". */
+  /**
+   * Replaces every block "from" with "to" in the whole map.
+   * @param {string} from  map character to find
+   * @param {string} to    map character to put in its place
+   */
   Level.prototype.replaceAll = function (from, to) {
     this.grid.forEach((row) => {
       for (let c = 0; c < row.length; c++) if (row[c] === from) row[c] = to;
     });
   };
 
-  /** Advances timers: cooled lava melts again, paw block bounces end. */
+  /**
+   * Advances timers: cooled lava melts again, paw block bounces end.
+   * Called once per frame by the game screen (not while paused).
+   * @param {number} dt  seconds since the last frame
+   */
   Level.prototype.update = function (dt) {
     this.time += dt;
     Object.keys(this.cooled).forEach((key) => {
@@ -191,7 +285,14 @@ Game.Level = (function () {
 
   // ---------- Drawing ----------
 
-  /** Small fixed "random" number for a block, so dots stay in the same place. */
+  /**
+   * Small fixed "random" number for a block, so dots stay in the same place.
+   * Classic shader trick: sin() of a mixed-up input, scaled by a big number;
+   * the fraction part looks random but is always the same for the same input.
+   * @param {number} col, row  block position
+   * @param {number} n         index, to get several different numbers per block
+   * @returns {number} 0 <= value < 1
+   */
   function hash(col, row, n) {
     const v = Math.sin(col * 127.1 + row * 311.7 + n * 74.7) * 43758.5453;
     return v - Math.floor(v);
@@ -200,6 +301,11 @@ Game.Level = (function () {
   /**
    * Ground: dirt (jungle), sand (beach), dark rock (cave) or black volcano rock,
    * with grass / light sand / moss / glowing cracks on top if open above.
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {number} x, y      screen position of the block
+   * @param {number} T         tile size
+   * @param {number} col, row  map position (for hash() and the block above)
+   * @param {Game.Level} level for the theme and the block above
    */
   function drawGround(ctx, x, y, T, col, row, level) {
     const beach = level.theme === 'beach';
@@ -241,7 +347,14 @@ Game.Level = (function () {
     }
   }
 
-  /** Stone block with light top/left and dark bottom/right edges (bevel). */
+  /**
+   * Stone block with light top/left and dark bottom/right edges (bevel).
+   * Also used as the base of cracked rock, paw blocks, cooled lava and vents.
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {number} x, y     screen position
+   * @param {number} T        tile size
+   * @param {string} [base]   main color (default grey)
+   */
   function drawStone(ctx, x, y, T, base) {
     ctx.fillStyle = base || '#9a9a9a';
     ctx.fillRect(x, y, T, T);
@@ -256,7 +369,13 @@ Game.Level = (function () {
     ctx.strokeRect(x + 1, y + 1, T - 2, T - 2);
   }
 
-  /** Cracked rock: brownish stone with dark zig-zag cracks. */
+  /**
+   * Cracked rock: brownish stone with dark zig-zag cracks.
+   * The crack points are fixed pixel offsets made for T = 48.
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {number} x, y  screen position
+   * @param {number} T     tile size
+   */
   function drawCracked(ctx, x, y, T) {
     drawStone(ctx, x, y, T, '#a08a6e');
     ctx.strokeStyle = '#3d2b18';
@@ -273,7 +392,14 @@ Game.Level = (function () {
     ctx.stroke();
   }
 
-  /** Paw block: golden block with a paw print. Used blocks are plain brown. */
+  /**
+   * Paw block: golden block with a paw print. Used blocks are plain brown.
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {number} x, y      screen position
+   * @param {number} T         tile size
+   * @param {boolean} used     true for U (already opened)
+   * @param {number} time      level time, drives the glow of the paw print
+   */
   function drawPawBlock(ctx, x, y, T, used, time) {
     if (used) {
       drawStone(ctx, x, y, T, '#a4733d');
@@ -288,6 +414,14 @@ Game.Level = (function () {
   /**
    * Liquid (lava or sea water) with moving waves on the surface.
    * colors = [deep, middle, wave, bubble]
+   * A block is a "surface" block when the block above is not the same liquid
+   * (and not cooled lava). Only surface blocks get the wave and the bubble.
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {number} x, y      screen position
+   * @param {number} T         tile size
+   * @param {number} col, row  map position
+   * @param {Game.Level} level for the time and the block above
+   * @param {string[]} colors  four colors (LAVA_COLORS or WATER_COLORS)
    */
   function drawLiquid(ctx, x, y, T, col, row, level, colors) {
     const t = level.time;
@@ -300,23 +434,34 @@ Game.Level = (function () {
     ctx.fillStyle = colors[1];
     ctx.fillRect(x, y + top + 6, T + 1, T - top - 12);
     if (surface) {
-      // wave on top
+      // wave on top: 6 px columns, height 1..7 px from a sine of time and world x,
+      // so the wave moves and neighbor blocks join without a seam
       ctx.fillStyle = colors[2];
       for (let i = 0; i < T; i += 6) {
         const h = 4 + Math.sin(t * 4 + (x + i) * 0.15) * 3;
         ctx.fillRect(x + i, y + top - h + 4, 6, h);
       }
-      // bubble that rises and pops
+      // bubble that rises and pops: phase goes 0..1 and repeats every 1.25 s;
+      // hash() gives each block its own start time and x position
       const phase = (t * 0.8 + hash(col, row, 1)) % 1;
       ctx.fillStyle = colors[3];
       ctx.fillRect(x + 10 + hash(col, row, 2) * 26, y + T - 8 - phase * (T - 16), 6, 6);
     }
   }
 
+  // [deep, middle, wave, bubble] colors for drawLiquid()
   const LAVA_COLORS = ['#e8430c', '#ff7b1c', '#ffb300', '#ffd54f'];
   const WATER_COLORS = ['#1f6fb5', '#2f8fd8', '#bfe9ff', '#e6f7ff'];
 
-  /** Cooled lava: dark stone; glows orange shortly before it melts again. */
+  /**
+   * Cooled lava: dark stone; glows orange shortly before it melts again.
+   * In the last 1.5 s it blinks (4 times a second) as a warning.
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {number} x, y      screen position
+   * @param {number} T         tile size
+   * @param {number} col, row  map position (key into level.cooled)
+   * @param {Game.Level} level
+   */
   function drawCooled(ctx, x, y, T, col, row, level) {
     drawStone(ctx, x, y, T, '#4a4f5c');
     const left = level.cooled[row + ',' + col] || 0;
@@ -326,7 +471,15 @@ Game.Level = (function () {
     }
   }
 
-  /** Thorn bush: a round green bush with sharp red thorns (a danger). */
+  /**
+   * Thorn bush: a round green bush with sharp red thorns (a danger).
+   * Thorns are 9 triangles on the upper half circle: each one has its base
+   * on a circle of radius r1 and its tip on a circle of radius r2.
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {number} x, y      screen position
+   * @param {number} T         tile size
+   * @param {number} col, row  map position (for hash())
+   */
   function drawThorns(ctx, x, y, T, col, row) {
     const cx = x + T / 2;
     const base = y + T;
@@ -358,7 +511,12 @@ Game.Level = (function () {
     ctx.fillRect(x + 4, base - 4, T - 8, 4);
   }
 
-  /** Fire vent: a dark stone block with a glowing hole on top (the flame comes out of it). */
+  /**
+   * Fire vent: a dark stone block with a glowing hole on top (the flame comes out of it).
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {number} x, y  screen position
+   * @param {number} T     tile size
+   */
   function drawVent(ctx, x, y, T) {
     drawStone(ctx, x, y, T, '#4a3c3a');
     ctx.fillStyle = '#1a1212';
@@ -367,7 +525,13 @@ Game.Level = (function () {
     ctx.fillRect(x + 14, y + 4, T - 28, 4);
   }
 
-  /** Boss gate: big wooden bars with an egg sign. It opens when all eggs are gathered. */
+  /**
+   * Boss gate: big wooden bars with a cross beam and iron bolts.
+   * It opens when all eggs are gathered (the open gate Q is not drawn).
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {number} x, y  screen position
+   * @param {number} T     tile size
+   */
   function drawGate(ctx, x, y, T) {
     ctx.fillStyle = '#5a3712';
     ctx.fillRect(x, y, T, T);
@@ -379,7 +543,13 @@ Game.Level = (function () {
     for (let i = 0; i < 3; i++) ctx.fillRect(x + 7 + i * 15, y + T / 2 - 2, 4, 4);
   }
 
-  /** Draws all visible blocks. camera = { x, y }. */
+  /**
+   * Draws all visible blocks. camera = { x, y }.
+   * Only blocks inside the screen (c0..c1, r0..r1) are drawn, which keeps big
+   * levels fast. Air (.) and the open gate (Q) are not drawn.
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {{x:number,y:number}} camera  top-left of the view in world pixels
+   */
   Level.prototype.draw = function (ctx, camera) {
     const T = Game.config.TILE;
     const c0 = Math.max(0, Math.floor(camera.x / T));
@@ -392,7 +562,8 @@ Game.Level = (function () {
         const ch = this.grid[row][col];
         if (ch === '.') continue;
         const x = Math.round(col * T - camera.x);
-        // paw blocks jump up a little when hit
+        // paw blocks jump up a little when hit:
+        // b goes 0.2 -> 0, so sin(b / 0.2 * PI) rises to 1 and back (up to 8 px up)
         const b = this.bumps[row + ',' + col];
         const bump = b ? -8 * Math.sin((b / 0.2) * Math.PI) : 0;
         const y = Math.round(row * T - camera.y + bump);

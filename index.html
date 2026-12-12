@@ -16,7 +16,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link href="https://fonts.googleapis.com/css2?family=Press+Start+2P&display=swap&subset=cyrillic" rel="stylesheet">
 
-  <link rel="stylesheet" href="css/style.css?v=18">
+  <link rel="stylesheet" href="css/style.css?v=19">
 </head>
 <body>
   <!-- The game is drawn here. Internal size 960x540, scaled with CSS to fit the window. -->
@@ -29,40 +29,47 @@
     Load order matters: shared modules first, screens next, main.js last.
     ?v=N is the game version: raise N (in every line, e.g. with search and replace)
     before each release, so browsers load the new files instead of old cached ones.
-    js/assets.js reads N from its own line and adds it to the image links too.
+    js/config.js reads N from its own line (Game.config.VERSION); js/assets.js adds it
+    to the image links too, and js/save.js forgets progress saved by an older version.
   -->
-  <script src="js/config.js?v=18"></script>
-  <script src="js/texts.js?v=18"></script>
-  <script src="js/characters.js?v=18"></script>
-  <script src="js/input.js?v=18"></script>
-  <script src="js/touch.js?v=18"></script>
-  <script src="js/assets.js?v=18"></script>
-  <script src="js/draw.js?v=18"></script>
-  <script src="js/save.js?v=18"></script>
-  <script src="js/tiles.js?v=18"></script>
-  <script src="js/physics.js?v=18"></script>
-  <script src="js/camera.js?v=18"></script>
-  <script src="js/effects.js?v=18"></script>
-  <script src="js/player.js?v=18"></script>
-  <script src="js/entities/items.js?v=18"></script>
-  <script src="js/entities/helpers.js?v=18"></script>
-  <script src="js/entities/hazards.js?v=18"></script>
-  <script src="js/entities/boss.js?v=18"></script>
-  <script src="js/entities/humdinger.js?v=18"></script>
-  <script src="js/hud.js?v=18"></script>
-  <script src="js/levels/test.js?v=18"></script>
-  <script src="js/levels/level1.js?v=18"></script>
-  <script src="js/levels/level2.js?v=18"></script>
-  <script src="js/levels/level3.js?v=18"></script>
-  <script src="js/levels/level4.js?v=18"></script>
-  <script src="js/levels/level5.js?v=18"></script>
-  <script src="js/screens/menu.js?v=18"></script>
-  <script src="js/screens/help.js?v=18"></script>
-  <script src="js/screens/select.js?v=18"></script>
-  <script src="js/screens/mission.js?v=18"></script>
-  <script src="js/screens/levels.js?v=18"></script>
-  <script src="js/screens/game.js?v=18"></script>
-  <script src="js/screens/win.js?v=18"></script>
-  <script src="js/main.js?v=18"></script>
+  <!-- Core: constants (creates window.Game), texts, pup data, keyboard and touch input -->
+  <script src="js/config.js?v=19"></script>
+  <script src="js/texts.js?v=19"></script>
+  <script src="js/characters.js?v=19"></script>
+  <script src="js/input.js?v=19"></script>
+  <script src="js/touch.js?v=19"></script>
+  <!-- Engine helpers: pictures, drawing, saved progress, level map, physics, camera, effects -->
+  <script src="js/assets.js?v=19"></script>
+  <script src="js/draw.js?v=19"></script>
+  <script src="js/save.js?v=19"></script>
+  <script src="js/tiles.js?v=19"></script>
+  <script src="js/physics.js?v=19"></script>
+  <script src="js/camera.js?v=19"></script>
+  <script src="js/effects.js?v=19"></script>
+  <!-- The hero, the things in a level (items, helpers, hazards, bosses) and the HUD -->
+  <script src="js/player.js?v=19"></script>
+  <script src="js/entities/items.js?v=19"></script>
+  <script src="js/entities/helpers.js?v=19"></script>
+  <script src="js/entities/hazards.js?v=19"></script>
+  <script src="js/entities/boss.js?v=19"></script>
+  <script src="js/entities/humdinger.js?v=19"></script>
+  <script src="js/hud.js?v=19"></script>
+  <!-- Level definitions: each file adds one entry to Game.levels (needs texts.js) -->
+  <script src="js/levels/test.js?v=19"></script>
+  <script src="js/levels/level1.js?v=19"></script>
+  <script src="js/levels/level2.js?v=19"></script>
+  <script src="js/levels/level3.js?v=19"></script>
+  <script src="js/levels/level4.js?v=19"></script>
+  <script src="js/levels/level5.js?v=19"></script>
+  <!-- Screens: each file adds one entry to Game.screens (enter / update / draw) -->
+  <script src="js/screens/menu.js?v=19"></script>
+  <script src="js/screens/help.js?v=19"></script>
+  <script src="js/screens/select.js?v=19"></script>
+  <script src="js/screens/mission.js?v=19"></script>
+  <script src="js/screens/levels.js?v=19"></script>
+  <script src="js/screens/game.js?v=19"></script>
+  <script src="js/screens/win.js?v=19"></script>
+  <!-- Main loop: must be last; it starts the game once everything above is loaded -->
+  <script src="js/main.js?v=19"></script>
 </body>
 </html>

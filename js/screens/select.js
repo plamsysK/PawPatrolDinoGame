@@ -5,8 +5,24 @@
   ← → or mouse hover changes the choice. Enter or a click on the chosen card confirms.
   Esc or the "НАЗАД" button returns to the main menu.
   The last chosen hero is remembered while the tab is open (js/save.js).
+
+  Screen flow: menu -> select -> (new pup) game with the training level 'test'
+                              -> (pup with more levels unlocked) levels (level select).
+  Confirming starts a new session (Game.newSession), so lives, coins and score reset.
+
+  Inputs:
+    left / right        - previous / next pup (wraps around)
+    confirm or jump     - choose the selected pup
+    back (Esc)          - back to the menu
+    mouse hover a card  - selects it; click on the selected card confirms it
+    click BACK_BUTTON   - back to the menu
+  Button rectangles (game pixels): cardRect(i) for the 5 cards, BACK_BUTTON.
+
+  Public API: Game.screens.select = { enter, update, draw, drawBackground }.
+  drawBackground(ctx) is also used by the level select screen (js/screens/levels.js).
 */
 
+// Shared table of all screens (each screen file adds one entry).
 Game.screens = Game.screens || {};
 
 Game.screens.select = (function () {
@@ -23,7 +39,11 @@ Game.screens.select = (function () {
   let selected = 0; // index into Game.characters
   let time = 0;     // seconds since the screen opened (moving border)
 
-  /** Returns the rectangle of card number i. */
+  /**
+   * Returns the rectangle of card number i.
+   * @param {number} i - card index (0..4, same order as Game.characters)
+   * @returns {{x:number, y:number, w:number, h:number}} in game pixels
+   */
   function cardRect(i) {
     return { x: CARDS_X + i * (CARD_W + CARD_GAP), y: CARD_Y, w: CARD_W, h: CARD_H };
   }
@@ -101,7 +121,14 @@ Game.screens.select = (function () {
     });
   }
 
-  /** Draws one hero card. */
+  /**
+   * Draws one hero card: name header, picture, stat bones, ability name,
+   * and for the selected card a moving dashed border and the „ИЗБРАН“ tag.
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {object} hero - one entry of Game.characters
+   * @param {number} i - card index
+   * @param {boolean} isSelected
+   */
   function drawCard(ctx, hero, i, isSelected) {
     const r = cardRect(i);
     const C = Game.config.COLORS;
@@ -212,13 +239,16 @@ Game.screens.select = (function () {
     /** Background shared with the level select screen. */
     drawBackground,
 
-    /** Called when the screen opens. */
+    /** Called when the screen opens (no data needed). Selects the last chosen pup. */
     enter() {
       selected = loadSelection();
       time = 0;
     },
 
-    /** Handles keyboard and mouse. */
+    /**
+     * Handles keyboard and mouse.
+     * @param {number} dt - seconds since the last frame
+     */
     update(dt) {
       time += dt;
       const input = Game.input;
@@ -251,7 +281,10 @@ Game.screens.select = (function () {
       Game.setCursor(overSomething ? 'pointer' : 'default');
     },
 
-    /** Draws the whole screen. */
+    /**
+     * Draws the whole screen.
+     * @param {CanvasRenderingContext2D} ctx
+     */
     draw(ctx) {
       const C = Game.config;
       drawBackground(ctx);

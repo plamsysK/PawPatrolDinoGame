@@ -3,7 +3,16 @@
   The game draws in 960x540 coordinates. JavaScript (main.js) sets the CSS size
   of the canvas (80% of the window, see DISPLAY_SCALE, keeping 16:9) and gives it
   the same number of real pixels, so nothing is stretched and text stays sharp.
+  On touch devices the canvas uses all the room it has (no DISPLAY_SCALE) and the
+  touch button columns sit beside it.
+
+  Sections:
+    1. Page and canvas
+    2. Touch buttons for phones and tablets (classes made by js/touch.js)
+  This file is loaded by index.html with ?v=N (raise N with every release).
 */
+
+/* ---------- 1. Page and canvas ---------- */
 
 /* Remove default spacing and hide scrollbars */
 html,
@@ -40,9 +49,12 @@ noscript {
   font-size: 20px;
 }
 
-/* ---------- Touch buttons for phones and tablets (js/touch.js) ----------
+/* ---------- 2. Touch buttons for phones and tablets (js/touch.js) ----------
    Two columns left and right of the game picture. --side (set by JS) is the
-   width of one column. Hidden on computers and when the phone is held upright. */
+   width of one column. Hidden on computers and when the phone is held upright.
+   Body classes set by js/touch.js: touch-side (columns shown), in-game (a level runs). */
+
+/* A column of buttons (.touch-left or .touch-right); the font grows with the column */
 .touch-panel {
   display: none;
   position: fixed;
@@ -60,6 +72,7 @@ noscript {
   -webkit-user-select: none;
   -webkit-touch-callout: none;
 }
+/* Column positions, and show both columns only when there is room for them */
 .touch-left { left: 0; }
 .touch-right { right: 0; }
 body.touch-side .touch-panel { display: flex; }
@@ -87,6 +100,7 @@ body.touch-side .touch-panel { display: flex; }
 }
 /* The bottom buttons (movement, skill, jump) share the free height */
 .tb-big { flex: 1 1 0; }
+/* Buttons side by side in one row (a { row: [...] } entry in touch.js; not used now) */
 .tb-row {
   flex: 1 1 0;
   display: flex;
@@ -99,7 +113,8 @@ body.touch-side .touch-panel { display: flex; }
   border-color: #ffd23f;
   color: #ffd23f;
 }
-.tb-arrow svg { width: 75%; max-width: 64px; height: auto; fill: currentColor; stroke: #000; stroke-width: 3; }
+/* Arrow triangles (SVG) and the small skill name under УМЕНИЕ */
+.tb-arrow svg { width: 50%; max-width: 72px; max-height: 80%; height: auto; fill: currentColor; stroke: #000; stroke-width: 3; }
 .tb-skill { font-size: 0.6em; color: #ffd23f; }
 /* In-level buttons are hidden on the menus (they keep their place) */
 body:not(.in-game) .game-only { visibility: hidden; }

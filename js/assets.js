@@ -4,6 +4,19 @@
   Image links get the game version (?v=N, see index.html) so browsers load new pictures.
   If an image is missing or fails to load, the game keeps working:
   drawImage() draws a simple colored placeholder instead.
+
+  Public API (Game.assets):
+    loadAll()                              loads every image in MANIFEST, returns a Promise
+    progress                               share loaded so far (0..1)
+    get(name)                              the loaded HTMLImageElement or null
+    drawImage(ctx, name, x, y, w, h, flip) draws an image (or a placeholder box)
+
+  How it is used:
+    js/main.js calls loadAll() at start-up and shows "progress" as a loading bar.
+    Screens, the HUD, player.js and the entities draw pictures by name with
+    drawImage(). Names come from MANIFEST below (e.g. hero.image in characters.js).
+
+  Config constants read: VERSION (cache-busting), FONT_FAMILY (placeholder letter).
 */
 
 Game.assets = (function () {
@@ -37,7 +50,13 @@ Game.assets = (function () {
 
   const images = {};   // loaded images by name (null if missing)
 
-  /** Loads one image. Always resolves: a failed image is stored as null. */
+  /**
+   * Loads one image. Always resolves: a failed image is stored as null.
+   * @param {string} name  key in MANIFEST
+   * @param {string} src   file path relative to index.html
+   * @returns {Promise<void>} resolves when the image loaded or failed
+   * Side effects: writes images[name]; logs a warning if the file is missing.
+   */
   function loadOne(name, src) {
     return new Promise((resolve) => {
       const img = new Image();
@@ -51,7 +70,13 @@ Game.assets = (function () {
     });
   }
 
-  /** Draws a simple box with the first letter, used when an image is missing. */
+  /**
+   * Draws a simple grey box with the first letter, used when an image is missing.
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {string} name  image name (its first letter is shown)
+   * @param {number} x, y, w, h  box in screen pixels
+   * Canvas state is saved and restored. Returns nothing.
+   */
   function drawPlaceholder(ctx, name, x, y, w, h) {
     ctx.save();
     ctx.fillStyle = '#8a8a8a';
@@ -71,7 +96,11 @@ Game.assets = (function () {
     /** Share of images loaded so far (0..1), for the loading screen. */
     progress: 0,
 
-    /** Loads every image in the manifest. Returns a Promise. */
+    /**
+     * Loads every image in the manifest at the same time.
+     * Updates this.progress after each image.
+     * @returns {Promise} resolves when all images are done (never rejects)
+     */
     loadAll() {
       const names = Object.keys(MANIFEST);
       let done = 0;
@@ -83,7 +112,11 @@ Game.assets = (function () {
       ));
     },
 
-    /** Returns the loaded image or null. */
+    /**
+     * Returns the loaded image or null (missing, failed or not loaded yet).
+     * @param {string} name  key in MANIFEST
+     * @returns {HTMLImageElement|null}
+     */
     get(name) {
       return images[name] || null;
     },
@@ -91,6 +124,12 @@ Game.assets = (function () {
     /**
      * Draws an image by name. Uses a placeholder if the image is missing.
      * flip = true mirrors the image horizontally (to face left).
+     * @param {CanvasRenderingContext2D} ctx
+     * @param {string} name   key in MANIFEST
+     * @param {number} x, y   top-left corner (pixels in the current transform)
+     * @param {number} w, h   drawn size
+     * @param {boolean} flip  mirror left-right inside the same box
+     * Returns nothing.
      */
     drawImage(ctx, name, x, y, w, h, flip) {
       const img = images[name];
@@ -99,6 +138,8 @@ Game.assets = (function () {
         return;
       }
       if (flip) {
+        // Move to the right edge and scale X by -1: the image is drawn
+        // from right to left and fills the same box (x..x+w).
         ctx.save();
         ctx.translate(x + w, y);
         ctx.scale(-1, 1);

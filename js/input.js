@@ -8,6 +8,17 @@
     Game.input.isDown('left')        -> true while the key is held
     Game.input.wasPressed('confirm') -> true only in the frame the key went down
     Game.input.pointer               -> { x, y, moved, clicked } in canvas pixels
+    Game.input.pointerIn(x, y, w, h) -> true while the pointer is over a button rectangle
+    Game.input.clickedIn(x, y, w, h) -> true in the frame of a click/tap on that rectangle
+    Game.input.press / release(action) -> used by js/touch.js to act like a key
+
+  Actions: left, right, up, down, jump, ability, confirm, back, pause, help
+  (see KEY_MAP below for the keys of each action).
+
+  Frame rule: wasPressed() and pointer.clicked last for one frame only.
+  main.js calls endFrame() after every update + draw to clear them,
+  and init(canvas) once at start. Coordinates are game pixels (960 x 540),
+  whatever the real size of the canvas on the screen is.
 */
 
 Game.input = (function () {
@@ -31,6 +42,7 @@ Game.input = (function () {
   // Pointer (mouse or touch) state, in canvas coordinates.
   const pointer = { x: -1, y: -1, moved: false, clicked: false };
 
+  // The game canvas (set by init).
   let canvas = null;
 
   /** Converts a browser event position into canvas pixel coordinates. */

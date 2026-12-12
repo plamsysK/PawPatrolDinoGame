@@ -117,7 +117,7 @@ Screens never read raw keys. Keys become **actions**:
 | `ability` | X / K | УМЕНИЕ |
 | `confirm` | Enter | ENTER |
 | `back` | Esc / Backspace | ESC |
-| `pause` | P | ПАУЗА |
+| `pause` | P | – (ESC opens the pause menu) |
 | `help` | H | – |
 
 - `Game.input.isDown(action)` – held now (movement, variable jump height, Rubble's charge).

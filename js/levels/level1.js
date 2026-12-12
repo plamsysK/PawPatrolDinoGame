@@ -18,10 +18,29 @@
 
   Texts: {hero} is replaced by the hero's name, {eggs} by the number of eggs,
   {baby} by babyName (the lost baby of this level).
+
+  Definition fields used here (read by js/screens/game.js and js/tiles.js):
+    number   - level number shown in the HUD and on the mission screen
+    name     - title shown on the level cards and the mission screen
+    theme    - background and ground look ('beach' = sand on top, sea in the back)
+    babyName - Bulgarian name of the lost baby, used for {baby} in the texts
+               (no babyImage here, so the default baby T. rex picture is used)
+    next     - key in Game.levels of the level that is unlocked and played next
+    mission  - text on the mission screen before the level
+    radio    - Ryder's radio message when the level starts
+    hints    - Glachka's hints, one entry per G on the map, left to right;
+               an entry is one text or a list of texts (bubbles shown one after the other)
+    map      - the level, one text row per line of blocks (48 px each, top row first)
+
+  Map legend (short; the full list is in js/tiles.js):
+    . air   # sand   S stone   C cracked rock   W sea water   P/Y/B paw blocks (coin/egg/badge)
+    @ hero start   o coin   e egg   T checkpoint   G Glachka   b baby dino   F Timi (finish)
 */
 
+// Every level file adds itself to the shared Game.levels table.
 Game.levels = Game.levels || {};
 
+/** Level 1 definition (key 'level1'). */
 Game.levels.level1 = {
   number: 1,
   name: 'ПЛАЖЪТ',
@@ -37,6 +56,7 @@ Game.levels.level1 = {
       'Морската вода е опасна. Прескочи я!'
     ]
   ],
+  // 12 rows x 156 columns. The two bottom rows are the sand; W gaps in them are the sea.
   map: [
     '............................................................................................................................................................',
     '............................................................................................................................................................',

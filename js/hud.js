@@ -6,10 +6,28 @@
     right  - special ability and its charge/recharge bar
   Plus the radio box with short messages (Ryder, or Timi in the boss fight)
   and the boss bar (hearts for the Spinosaurus in level 4, badges for Humdinger in level 5).
+
+  Public API:
+    Game.hud.draw(ctx, state) - draws everything above; called by js/screens/game.js
+                                at the end of its draw(), after the level and the entities.
+  The HUD only draws: it never changes the game state. All numbers come in "state".
+
+  Layout (game pixels, screen 960 x 540):
+    hero panel    x 12..342,  y 10..70
+    level / time  around x 410 and 500, y 18..52
+    ability panel x 698..948, y 10..70
+    radio box     x 230..730, y 80..144
+    boss bar      330 px wide, centered, 82 px above the bottom
+    key hint line 20 px above the bottom (computers only)
 */
 
 Game.hud = (function () {
-  /** Number with leading zeros, e.g. pad(7, 3) -> "007". */
+  /**
+   * Number with leading zeros, e.g. pad(7, 3) -> "007".
+   * @param {number} n - the number (rounded down, never below 0)
+   * @param {number} len - minimum number of digits
+   * @returns {string}
+   */
   function pad(n, len) {
     return String(Math.max(0, Math.floor(n))).padStart(len, '0');
   }
@@ -90,7 +108,11 @@ Game.hud = (function () {
     }
   }
 
-  /** Ryder's radio box (below the top bar) with a short message. */
+  /**
+   * Ryder's radio box (below the top bar) with a short message.
+   * @param {string} text - the message (wrapped to fit the box)
+   * @param {string} [speaker] - 'timi' for Timi; anything else shows Ryder
+   */
   function drawRadio(ctx, text, speaker) {
     const C = Game.config;
     const x = 230, y = 80, w = 500, h = 64;

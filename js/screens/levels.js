@@ -8,31 +8,63 @@
 
   Opened after choosing a pup, when more than one level is unlocked
   (a new player goes straight to the training instead).
+
+  Screen flow:
+    select -> levels             (pup with more than one level unlocked)
+    game   -> levels             (a level is done but its next level is not made yet)
+    win    -> levels             (Esc on the win screen)
+    levels -> game { 'test' }    (training card: starts right away)
+    levels -> mission { level }  (a real level: Ryder's mission first)
+    levels -> select             (Esc or the back button)
+  Playing a card starts a new session with the same pup (lives, coins and score reset).
+
+  Inputs:
+    left / right       - previous / next card (wraps around)
+    confirm or jump    - play the selected card (only if it is open)
+    back (Esc)         - back to the hero selection
+    mouse hover a card - selects it; a click plays it
+    click BACK_BUTTON  - back to the hero selection
+  Button rectangles (game pixels): cardRect(i) for the 6 cards, BACK_BUTTON.
+  Public API: Game.screens.levels = { enter, update, draw }.
 */
 
+// Shared table of all screens (each screen file adds one entry).
 Game.screens = Game.screens || {};
 
 Game.screens.levels = (function () {
+  // Card size and position (game pixels). The cards are centered in one row.
   const CARD_W = 136;
   const CARD_H = 210;
   const GAP = 12;
   const CARD_Y = 120;
+  // "НАЗАД" button in the top-left corner (same place as on the hero selection).
   const BACK_BUTTON = { x: 24, y: 20, w: 120, h: 30 };
 
   /** The cards: training first, then the real levels. */
   const CARDS = ['test'].concat(Game.save.ORDER);
 
+  // Index of the selected card in CARDS.
   let selected = 0;
+  // Seconds since the screen opened (moving dashed border).
   let time = 0;
 
-  /** Rectangle of card i (all cards centered in one row). */
+  /**
+   * Rectangle of card i (all cards centered in one row).
+   * @param {number} i - card index in CARDS
+   * @returns {{x:number, y:number, w:number, h:number}} in game pixels
+   */
   function cardRect(i) {
     const total = CARDS.length * CARD_W + (CARDS.length - 1) * GAP;
     const x0 = (Game.config.WIDTH - total) / 2;
     return { x: x0 + i * (CARD_W + GAP), y: CARD_Y, w: CARD_W, h: CARD_H };
   }
 
-  /** 'play' | 'locked' | 'soon' for card i. */
+  /**
+   * 'play' | 'locked' | 'soon' for card i.
+   * soon = the level file does not exist yet; the training is always open.
+   * @param {number} i - card index in CARDS
+   * @returns {string}
+   */
   function cardState(i) {
     const id = CARDS[i];
     if (!Game.levels[id]) return 'soon';
@@ -40,7 +72,11 @@ Game.screens.levels = (function () {
     return 'locked';
   }
 
-  /** Starts the chosen level (the training starts right away, levels with Ryder's mission). */
+  /**
+   * Starts the chosen level (the training starts right away, levels with Ryder's mission).
+   * Does nothing for a locked or "soon" card.
+   * @param {number} i - card index in CARDS
+   */
   function play(i) {
     if (cardState(i) !== 'play') return;
     const id = CARDS[i];
@@ -49,7 +85,12 @@ Game.screens.levels = (function () {
     else Game.changeScreen('mission', { level: id });
   }
 
-  /** Draws a small padlock. */
+  /**
+   * Draws a small padlock.
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {number} x - center x (game pixels)
+   * @param {number} y - y of the lock body top area (game pixels)
+   */
   function drawLock(ctx, x, y) {
     ctx.strokeStyle = '#c9ced6';
     ctx.lineWidth = 5;
@@ -61,7 +102,12 @@ Game.screens.levels = (function () {
     ctx.fillRect(x - 3, y + 2, 6, 10);
   }
 
-  /** Draws card i. */
+  /**
+   * Draws card i: number (or „Т“), name and record when open, a lock and
+   * „ЗАКЛЮЧЕНО“ / „СКОРО“ when not, and the dashed border when selected.
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {number} i - card index in CARDS
+   */
   function drawCard(ctx, i) {
     const C = Game.config.COLORS;
     const r = cardRect(i);
@@ -108,6 +154,7 @@ Game.screens.levels = (function () {
   }
 
   return {
+    /** Called when the screen opens (no data needed). Selects the highest open level. */
     enter() {
       // start on the highest unlocked level
       selected = Math.min(Game.save.unlockedCount(), CARDS.length - 1);
@@ -115,6 +162,10 @@ Game.screens.levels = (function () {
       time = 0;
     },
 
+    /**
+     * Handles keyboard and mouse.
+     * @param {number} dt - seconds since the last frame
+     */
     update(dt) {
       time += dt;
       const input = Game.input;
@@ -141,6 +192,11 @@ Game.screens.levels = (function () {
       Game.setCursor(over ? 'pointer' : 'default');
     },
 
+    /**
+     * Draws the background (shared with the hero selection), title, cards,
+     * the chosen pup, the key hint line and the back button.
+     * @param {CanvasRenderingContext2D} ctx
+     */
     draw(ctx) {
       const C = Game.config;
       Game.screens.select.drawBackground(ctx);

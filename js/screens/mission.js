@@ -2,20 +2,39 @@
   screens/mission.js
   Ryder gives the mission before a level starts.
   Shows Ryder, the level number and name, the mission text and the chosen pup.
-  Enter (or a click) starts the level, Esc goes back to the hero selection.
+  Enter (or a click) starts the level, Esc goes one step back (Game.backFromLevel:
+  the level select, or the hero selection for a new player).
 
   Opened with: Game.changeScreen('mission', { level: 'level1' })
   The chosen hero is read from Game.session (set on the selection screen).
+
+  Screen flow: levels (a level card) or game (after a finished level, the next one)
+               -> mission -> game { level }.
+  The training level ('test') has no mission screen: it starts the game screen directly.
+
+  Inputs: confirm (Enter), jump (Space) or a click/tap anywhere -> start the level;
+          back (Esc) -> Game.backFromLevel(). There are no button rectangles here.
+  Level fields read: number, name, mission, babyName (and the map, to count the eggs).
+  Public API: Game.screens.mission = { enter, update, draw }.
 */
 
+// Shared table of all screens (each screen file adds one entry).
 Game.screens = Game.screens || {};
 
 Game.screens.mission = (function () {
+  // Id of the level to start (key in Game.levels).
   let levelId = 'level1';
+  // Its definition (js/levels/*.js).
   let def = null;
+  // Seconds since the screen opened (blinking start hint).
   let time = 0;
 
-  /** Fills in {hero}, {eggs} and {baby} (the level's lost baby) in a level text. */
+  /**
+   * Fills in {hero}, {eggs} and {baby} (the level's lost baby) in a level text.
+   * The egg count is read by building the level map once (Game.Level counts the eggs).
+   * @param {string} text - a level text, e.g. def.mission
+   * @returns {string}
+   */
   function fillText(text) {
     const eggs = new Game.Level(def).totalEggs;
     return text.replace('{hero}', Game.session.hero.name).replace(/\{eggs\}/g, eggs)
@@ -28,13 +47,20 @@ Game.screens.mission = (function () {
   }
 
   return {
-    /** data.level = id of the level in Game.levels. */
+    /**
+     * Called when the screen opens.
+     * @param {{level: string}} data - data.level = id of the level in Game.levels
+     */
     enter(data) {
       levelId = (data && data.level) || 'level1';
       def = Game.levels[levelId];
       time = 0;
     },
 
+    /**
+     * Starts the level on Enter / Space / click, or goes back on Esc.
+     * @param {number} dt - seconds since the last frame
+     */
     update(dt) {
       time += dt;
       const input = Game.input;
@@ -42,6 +68,11 @@ Game.screens.mission = (function () {
       if (input.wasPressed('back')) Game.backFromLevel();  // one step back
     },
 
+    /**
+     * Draws Ryder, the mission panel (title, level, mission text, motto),
+     * the chosen pup and the blinking start hint.
+     * @param {CanvasRenderingContext2D} ctx
+     */
     draw(ctx) {
       const C = Game.config;
       const hero = Game.session.hero;

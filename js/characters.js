@@ -4,9 +4,31 @@
   Stats go from 1 to 4 and are shown as bones on the selection screen.
   player.js turns speed/jump into real movement values (see config.js)
   and uses ability.type to run the right special ability.
+
+  Public API:
+    Game.characters - list of hero objects, in the order shown on the selection screen.
+  The chosen hero is stored as Game.session.hero (set by js/screens/select.js) and read by
+  player.js, hud.js, save.js (per-pup progress), help.js and the game screen.
+
+  Hero object fields:
+    id          - unique key (used in saved progress and to remember the last pup)
+    name        - name shown on screen (Bulgarian, ALL CAPS); also used for {hero} in texts
+    image       - picture name in js/assets.js
+    female      - true for a girl pup (kept for wording; not read by the code at the moment)
+    color       - main card color (border on the selection screen)
+    colorLight  - light card color (card fill, ability names on the help page)
+    stats       - { speed, jump, skill }, each 1..4 (bones on the selection screen);
+                  speed and jump change the movement (RUN_SPEED_*, JUMP_SPEED_* in config.js),
+                  skill is only shown
+    ability     - the special ability (key X):
+      type        - 'water' | 'net' | 'wreck' | 'glide' | 'call' (handled in player.js)
+      cooldown    - seconds before the ability can be used again
+      name        - ability name shown in the HUD, on the selection screen and on the help page
+      description - one sentence shown on the selection screen
 */
 
 Game.characters = [
+  // Marshall: water jet (cools lava, puts out fire jets, makes Humdinger dizzy)
   {
     id: 'marshall',
     name: 'МАРШАЛ',
@@ -22,6 +44,7 @@ Game.characters = [
       description: 'Охлажда лавата и я превръща в камък за малко. Гаси огън.'
     }
   },
+  // Chase: the fastest pup; throws a net (slows bosses, catches far eggs)
   {
     id: 'chase',
     name: 'ЧЕЙС',
@@ -37,6 +60,7 @@ Game.characters = [
       description: 'Хвърля мрежа, която забавя босовете и хваща далечни яйца.'
     }
   },
+  // Rubble: the lowest jumper; the wrecking ball breaks cracked rocks
   {
     id: 'rubble',
     name: 'РЪБЪЛ',
@@ -52,6 +76,7 @@ Game.characters = [
       description: 'Задръж X, пусни и се търкаляй като топка-чук: чупи скали и удря силно.'
     }
   },
+  // Skye: the best jumper; double jump and glide over lava
   {
     id: 'skye',
     name: 'СКАЙ',
@@ -67,6 +92,7 @@ Game.characters = [
       description: 'Двоен скок и бавно плъзгане във въздуха над лавата.'
     }
   },
+  // Rex: the dino call breaks cracked rocks and stuns bosses
   {
     id: 'rex',
     name: 'РЕКС',

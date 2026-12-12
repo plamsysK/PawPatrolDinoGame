@@ -10,6 +10,27 @@
     enter(data)  - called once when the screen opens
     update(dt)   - game logic, dt = seconds since the last frame
     draw(ctx)    - draws the screen on the canvas
+  and optionally:
+    onBlur()     - the window lost focus (the game screen opens its pause menu)
+
+  Screens (js/screens/*.js, registered in Game.screens by name):
+    menu -> select -> game (training 'test') -> mission -> game -> mission (next level) ... -> win
+    A pup with more levels unlocked goes select -> levels (level select) -> mission -> game.
+    The "How to play" page ('help') opens from the menu; the win screen leads back
+    to the menu or the level select. Esc goes one step back (see Game.backFromLevel).
+
+  Public API (used by the screens and other modules):
+    Game.changeScreen(name, data) - opens a screen; data goes to its enter(data)
+    Game.backFromLevel()          - Esc from a level: back to the level select or hero select
+    Game.newSession(hero)         - starts a new game (lives, coins, score) with a hero
+    Game.setCursor(cursor)        - mouse cursor over the canvas ('default' / 'pointer')
+    Game.currentScreenName        - name of the open screen (read by js/touch.js)
+    Game.session                  - { hero, lives, coins, score } of the running game
+
+  Safety net: update and draw run inside try/catch. An error is logged once,
+  shown in a small red bar at the bottom, and the loop keeps running (Esc still works).
+
+  Must be loaded last (index.html): it uses every other module and starts at once.
 */
 
 (function () {
@@ -60,6 +81,8 @@
   /**
    * Opens another screen by name (see Game.screens) and passes it data.
    * A quick fade-in hides the switch.
+   * @param {string} name - key in Game.screens, e.g. 'menu', 'mission', 'game'
+   * @param {object} [data] - passed to the screen's enter(data), e.g. { level: 'level2' }
    */
   Game.changeScreen = function (name, data) {
     const screen = Game.screens[name];
@@ -86,6 +109,7 @@
   /**
    * Starts a new game with the chosen hero.
    * Game.session keeps what carries over between levels: lives, coins, score.
+   * @param {object} hero - one entry of Game.characters
    */
   Game.newSession = function (hero) {
     Game.session = { hero, lives: C.START_LIVES, coins: 0, score: 0 };
@@ -144,6 +168,7 @@
   /**
    * Remembers an error so the game loop keeps running instead of freezing.
    * It is written to the browser console once and shown at the bottom of the screen.
+   * @param {*} error - the caught error (or any thrown value)
    */
   function reportError(error) {
     const text = (error && error.message) || String(error);
@@ -163,7 +188,10 @@
     ctx.fillText('ГРЕШКА: ' + lastError + '  (ESC - НАЗАД)', 6, C.HEIGHT - 7);
   }
 
-  /** One frame of the game loop. */
+  /**
+   * One frame of the game loop: update the screen, draw it, clear the one-frame key presses.
+   * @param {number} now - timestamp from requestAnimationFrame (ms)
+   */
   function frame(now) {
     // Time since the last frame, limited so a lag spike does not break physics.
     const dt = Math.min((now - lastTime) / 1000, C.MAX_DT);
@@ -199,7 +227,10 @@
     return Promise.race([fontLoad, timeout]).catch(() => {});
   }
 
-  /** Entry point. */
+  /**
+   * Entry point: sets up touch, canvas size and input, starts the loop,
+   * then opens the main menu when the font and images are loaded.
+   */
   function start() {
     Game.touch.init();   // before resize(): touch devices use the whole screen
     resize();

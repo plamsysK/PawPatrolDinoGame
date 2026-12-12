@@ -8,16 +8,94 @@
    - "coyote time": you can still jump just after running off a ledge,
    - "jump buffer": a jump pressed just before landing still happens.
 
-  Speed and jump height come from the hero's stats (characters.js).
+  Movement model in detail (all in update()):
+   - Running: vx moves toward dir * runSpeed by ACCELERATION px/s² per second.
+     With no direction held, vx slows by FRICTION px/s² on the ground and
+     by only 30% of it in the air (jumps keep their speed).
+     While Rubble charges, the target speed is 25% of runSpeed.
+   - Coyote time: while on the ground "coyote" is refilled to COYOTE_TIME;
+     in the air it counts down. A jump is allowed while coyote > 0.
+   - Jump buffer: pressing jump (or up) sets "jumpBuffer" to JUMP_BUFFER; it
+     counts down. A jump happens when jumpBuffer > 0 and coyote > 0, so a press
+     slightly before landing still jumps on the first frame on the ground.
+   - Variable jump height: a jump sets vy = -jumpSpeed. When jump/up is not
+     held while moving up, vy is multiplied by JUMP_CUT once (jumpCut flag).
+     Note: this also cuts other upward pushes (e.g. the wall bump of the
+     wrecking ball) if jump is not held and the cut was not used yet.
+   - Double jump (Skye only): maxAirJumps = 1. In the air, with no coyote
+     time left, a buffered jump uses one air jump at 85% of jumpSpeed.
+     Air jumps refill whenever the hero is on the ground.
+   - Gravity and collisions come from js/physics.js (GRAVITY, MAX_FALL_SPEED).
+     Moving platforms are passed in as world.movers.
 
-  Abilities (X):
+  Speed and jump height come from the hero's stats (characters.js):
+    runSpeed  = RUN_SPEED_BASE  + stats.speed * RUN_SPEED_PER_POINT
+    jumpSpeed = JUMP_SPEED_BASE + stats.jump  * JUMP_SPEED_PER_POINT
+
+  Abilities (X = input action 'ability'; type and cooldown come from
+  hero.ability in characters.js):
    water - Marshall sprays water drops that cool lava
+           (10 WaterDrops per press; also put out fire jets, daze bosses)
    net   - Chase throws a net
+           (one Net; it picks up coins/eggs it passes and catches bosses)
    wreck - Rubble: HOLD X to charge up, RELEASE to curl into a spinning
            wrecking ball that rolls forward, smashes cracked rocks
            (and later hits bosses really hard)
+           Charge takes WRECK_CHARGE_TIME; releasing early loses the charge.
+           The roll lasts WRECK_ROLL_TIME at WRECK_ROLL_SPEED; input is ignored
+           while rolling. A solid wall ends the roll with a small bounce back.
+           The cooldown starts when the roll ends.
    glide - Skye: double jump + hold X or jump while falling to glide
+           (falling speed capped at GLIDE_FALL_SPEED; no cooldown)
    call  - Rex sends out a dino-call wave that breaks cracked rocks
+           (one DinoCall around Rex; also dazes bosses)
+  water, net and call are one-press abilities (useAbility) with a cooldown.
+  The effects themselves live in js/effects.js.
+
+  Hurt and invincibility:
+   The player has no health. js/screens/game.js decides what hurts (lava, sea,
+   thorns, fire, rocks, bosses). It then either respawns the hero with reset()
+   and sets invincible = 1.2 s, or (with the badge) bounces him up and sets
+   invincible = BADGE_SAFE_TIME. While invincible > 0 game.js skips the danger
+   checks, draw() blinks the picture, and update() counts it down.
+
+  Fields:
+   hero            entry from Game.characters (stats, ability, image)
+   x, y, w, h      collision box in world pixels (top-left; PLAYER_W x PLAYER_H)
+   vx, vy          speed in px/s (down is positive)
+   runSpeed, jumpSpeed   from the stats (see above)
+   facing          1 = right, -1 = left
+   onGround        set by physics.moveAndCollide (also hitWall, bumped, riding)
+   coyote, jumpBuffer    jump timers in seconds
+   jumpCut         true once the current jump was cut (reset by each new jump)
+   airJumps, maxAirJumps double jumps left / allowed (Skye: 1)
+   gliding         Skye is gliding this frame
+   cooldown        seconds until the ability works again
+   charge, rolling, spin  Rubble's wrecking ball (see reset())
+   squash          landing squash 0..1 (drawing only)
+   runTime         running animation clock
+   invincible      seconds of safety left (set by game.js)
+
+  Public API (Game.Player):
+   new Game.Player(hero, start)   create on the start block
+   reset(start)                   back to a start block, timers cleared
+   update(dt, world)              input, movement, abilities (once per frame)
+   draw(ctx, camera)              draw the hero
+   abilityBar()                   { value 0..1, charging } for the HUD
+   isWreckingBall()               true while Rubble rolls
+   useAbility, updateCharge, startRoll, updateRoll, stopRoll, smashAhead
+                                  internal helpers of update()
+
+  How it is used:
+   js/screens/game.js creates the player, calls update() and draw() every
+   frame, reads onGround / bumped / riding / rolling, and sets invincible.
+   js/hud.js calls abilityBar().
+   "world" must have: level, movers, addEffect().
+
+  Input: Game.input.isDown / wasPressed with actions left, right, jump, up, ability.
+  Config constants read: TILE, PLAYER_W, PLAYER_H, PLAYER_DRAW, RUN_SPEED_*,
+  JUMP_SPEED_*, ACCELERATION, FRICTION, JUMP_CUT, COYOTE_TIME, JUMP_BUFFER,
+  GLIDE_FALL_SPEED, WRECK_CHARGE_TIME, WRECK_ROLL_SPEED, WRECK_ROLL_TIME.
 */
 
 Game.Player = (function () {
@@ -26,6 +104,9 @@ Game.Player = (function () {
   /**
    * Creates the hero standing on the start block.
    * start = { x, y } top-left of the start block (pixels).
+   * @constructor
+   * @param {object} hero   entry from Game.characters
+   * @param {{x:number,y:number}} start  top-left of the start block
    */
   function Player(hero, start) {
     this.hero = hero;
@@ -37,7 +118,12 @@ Game.Player = (function () {
     this.reset(start);
   }
 
-  /** Puts the hero back on the start block with all timers cleared. */
+  /**
+   * Puts the hero back on the start block with all timers cleared.
+   * The box is centered on the block, feet on the block's bottom edge.
+   * Used by the constructor and by game.js on respawn (at a checkpoint).
+   * @param {{x:number,y:number}} start  top-left of the block in world pixels
+   */
   Player.prototype.reset = function (start) {
     const T = C.TILE;
     this.x = start.x + (T - this.w) / 2;
@@ -60,12 +146,20 @@ Game.Player = (function () {
     this.invincible = 0;                // blinking time after a respawn
   };
 
-  /** True while any jump key is held. */
+  /**
+   * True while any jump key is held (action 'jump' or 'up').
+   * @param {object} input  Game.input
+   * @returns {boolean}
+   */
   function jumpHeld(input) {
     return input.isDown('jump') || input.isDown('up');
   }
 
-  /** True while Rubble is rolling as a wrecking ball (used by bosses later). */
+  /**
+   * True while Rubble is rolling as a wrecking ball (meant for bosses).
+   * Note: game.js currently reads player.rolling directly.
+   * @returns {boolean}
+   */
   Player.prototype.isWreckingBall = function () {
     return this.rolling > 0;
   };
@@ -73,6 +167,8 @@ Game.Player = (function () {
   /**
    * Value for the ability bar in the HUD (0..1) and whether it is charging.
    * Charging (Rubble) fills the bar; otherwise it shows the cooldown.
+   * value 1 = ready (also for abilities without a cooldown, like Skye's glide).
+   * @returns {{value:number, charging:boolean}}
    */
   Player.prototype.abilityBar = function () {
     if (this.charge > 0) return { value: Math.min(1, this.charge / C.WRECK_CHARGE_TIME), charging: true };
@@ -80,7 +176,16 @@ Game.Player = (function () {
     return { value: cd > 0 ? 1 - this.cooldown / cd : 1, charging: false };
   };
 
-  /** Reads input, moves the hero and uses the ability. */
+  /**
+   * Reads input, moves the hero and uses the ability (see the movement model
+   * at the top of the file). Called once per frame while the level is playing.
+   * Order: cooldown -> roll or (run, jump timers, jump, jump cut, ability)
+   * -> gravity and glide -> smash rocks ahead -> move and collide -> landing.
+   * @param {number} dt     seconds since the last frame
+   * @param {object} world  game screen state: level, movers, addEffect()
+   * Side effects: changes position, speed and timers; may add effects and
+   * change the map (broken rocks).
+   */
   Player.prototype.update = function (dt, world) {
     const input = Game.input;
     const wasOnGround = this.onGround;
@@ -102,6 +207,7 @@ Game.Player = (function () {
         this.facing = dir;
         const target = dir * speed;
         const step = C.ACCELERATION * dt;
+        // Move vx toward the target by at most "step", without overshooting it.
         this.vx = this.vx < target ? Math.min(this.vx + step, target) : Math.max(this.vx - step, target);
       } else {
         // Slow down (less in the air, so jumps keep their speed).
@@ -110,6 +216,7 @@ Game.Player = (function () {
       }
 
       // ---- Jump timers ----
+      // onGround is still the value from the last frame's collision here.
       this.coyote = this.onGround ? C.COYOTE_TIME : this.coyote - dt;
       if (input.wasPressed('jump') || input.wasPressed('up')) this.jumpBuffer = C.JUMP_BUFFER;
       else this.jumpBuffer -= dt;
@@ -145,6 +252,7 @@ Game.Player = (function () {
       (input.isDown('ability') || jumpHeld(input));
     if (this.gliding) {
       this.vy = Math.min(this.vy, C.GLIDE_FALL_SPEED);
+      // About 20 pink sparkles per second behind Skye (chance dt * 20 per frame).
       if (Math.random() < dt * 20) {
         world.addEffect(new Game.effects.Particle(this.x + this.w / 2 - this.facing * 30,
           this.y + 20 + Math.random() * 20, -this.facing * 60, 0, '#ffd6ec', 4, 0.4, 0));
@@ -170,10 +278,17 @@ Game.Player = (function () {
     // ---- Animation timers ----
     this.squash = Math.max(0, this.squash - dt * 6);
     this.invincible = Math.max(0, this.invincible - dt);
+    // The run clock ticks faster when running faster (1 per second at full speed).
     this.runTime += dt * Math.abs(this.vx) / this.runSpeed;
   };
 
-  /** Runs a one-press ability (see the list at the top of the file). */
+  /**
+   * Runs a one-press ability (see the list at the top of the file).
+   * Called by update() when X is pressed and the cooldown is over.
+   * Effects start at the front edge of the hero, in the facing direction.
+   * @param {object} world  needs addEffect()
+   * Side effects: starts the cooldown, adds WaterDrop / Net / DinoCall effects.
+   */
   Player.prototype.useAbility = function (world) {
     const type = this.hero.ability.type;
     const cx = this.x + this.w / 2;
@@ -196,7 +311,14 @@ Game.Player = (function () {
 
   // ---------- Rubble: wrecking ball ----------
 
-  /** Hold X to charge. Release when fully charged to start rolling. */
+  /**
+   * Hold X to charge. Release when fully charged to start rolling.
+   * Releasing before the charge is full loses it (no roll, no cooldown).
+   * Called every frame for Rubble instead of useAbility().
+   * @param {number} dt     seconds since the last frame
+   * @param {object} world  needs addEffect()
+   * Side effects: changes this.charge; may call startRoll(); adds sparks.
+   */
   Player.prototype.updateCharge = function (dt, world) {
     const input = Game.input;
     if (input.isDown('ability') && this.cooldown <= 0) {
@@ -217,14 +339,25 @@ Game.Player = (function () {
     }
   };
 
-  /** Curls up into a ball and starts rolling forward. */
+  /**
+   * Curls up into a ball and starts rolling forward (in the facing direction).
+   * @param {object} world  needs addEffect() (dust burst)
+   * Side effects: sets rolling = WRECK_ROLL_TIME and vx to the roll speed.
+   */
   Player.prototype.startRoll = function (world) {
     this.rolling = C.WRECK_ROLL_TIME;
     this.vx = this.facing * C.WRECK_ROLL_SPEED;
     Game.effects.burst(world, this.x + this.w / 2, this.y + this.h, '#d9c29b', 10, { speed: 160, up: 60 });
   };
 
-  /** Keeps the ball rolling at full speed and spinning. */
+  /**
+   * Keeps the ball rolling at full speed and spinning.
+   * Used by update() instead of the normal run/jump code while rolling.
+   * Spin: 18 radians per second (about 3 turns a second).
+   * @param {number} dt     seconds since the last frame
+   * @param {object} world  needs addEffect() (dust trail)
+   * Side effects: counts down this.rolling; calls stopRoll() when it ends.
+   */
   Player.prototype.updateRoll = function (dt, world) {
     this.vx = this.facing * C.WRECK_ROLL_SPEED;
     this.spin += this.facing * dt * 18;
@@ -237,7 +370,13 @@ Game.Player = (function () {
     if (this.rolling <= 0) this.stopRoll(world, false);
   };
 
-  /** Ends the roll. bump = true means it hit a wall and bounces back a little. */
+  /**
+   * Ends the roll. bump = true means it hit a wall and bounces back a little.
+   * @param {object} world  needs addEffect()
+   * @param {boolean} bump  true = hit a wall (bounce back and up, white puff);
+   *                        false = time is over (keep 30% of the speed)
+   * Side effects: clears rolling and spin, starts the ability cooldown.
+   */
   Player.prototype.stopRoll = function (world, bump) {
     this.rolling = 0;
     this.spin = 0;
@@ -252,7 +391,15 @@ Game.Player = (function () {
     }
   };
 
-  /** Breaks every cracked rock the ball is about to roll into. */
+  /**
+   * Breaks every cracked rock the ball is about to roll into.
+   * Looks at the column just past the front edge after this frame's move
+   * (+/- 4 px), for every row the hero's box covers. Runs before
+   * moveAndCollide(), so the ball rolls on instead of hitting the rock.
+   * @param {number} dt     seconds since the last frame
+   * @param {object} world  needs level and addEffect()
+   * Side effects: removes C blocks from the map, adds rock pieces.
+   */
   Player.prototype.smashAhead = function (dt, world) {
     const T = C.TILE;
     const front = this.facing > 0 ? this.x + this.w + this.vx * dt + 4 : this.x + this.vx * dt - 4;
@@ -266,7 +413,14 @@ Game.Player = (function () {
     }
   };
 
-  /** Draws Rubble curled up as a spinning ball with a yellow rim. */
+  /**
+   * Draws Rubble curled up as a spinning ball with a yellow rim.
+   * The hero picture is clipped to a circle (radius 34) and rotated by spin;
+   * three white motion lines trail behind.
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {Game.Player} player
+   * @param {number} cx, cy  center of the ball on screen
+   */
   function drawBall(ctx, player, cx, cy) {
     const R = 34;
     ctx.save();
@@ -299,9 +453,16 @@ Game.Player = (function () {
     ctx.restore();
   }
 
-  /** Draws the hero with bounce, squash/stretch and facing direction. */
+  /**
+   * Draws the hero with bounce, squash/stretch and facing direction.
+   * The picture (PLAYER_DRAW px) is bigger than the collision box and is
+   * anchored at the middle of the feet, so scaling and tilting happen
+   * around the paws.
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {{x:number,y:number}} cam  camera (world -> screen offset)
+   */
   Player.prototype.draw = function (ctx, cam) {
-    // Blink while invincible after a respawn.
+    // Blink while invincible after a respawn: hidden in every other 1/12 s.
     if (this.invincible > 0 && Math.floor(this.invincible * 12) % 2 === 0) return;
 
     const D = C.PLAYER_DRAW;

@@ -8,10 +8,24 @@
                            Esc, Enter or a click goes back to the main menu.
 
   All texts are in js/texts.js (help...), the abilities come from js/characters.js.
+
+  Screen flow: menu -> help -> menu. (In a level, the pause menu shows the same page
+  with Game.help.draw, without leaving the game screen.)
+  Inputs: back (Esc), confirm (Enter), help (H) or a click/tap anywhere -> back to the menu.
+  There are no button rectangles: the whole screen is one big "back" button.
+
+  Page layout (game pixels): panel x 30..930, y 16..524; left column at x 58
+  (controls, mission, dangers), right column at x 500 (one row of 70 px per pup).
 */
 
 Game.help = (function () {
-  /** Section title in yellow. */
+  /**
+   * Section title in yellow.
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {string} text
+   * @param {number} x - left edge (game pixels)
+   * @param {number} y - top (game pixels)
+   */
   function title(ctx, text, x, y) {
     Game.draw.text(ctx, text, x, y, { size: 8, color: Game.config.COLORS.yellow, outlineWidth: 1 });
   }
@@ -58,16 +72,23 @@ Game.help = (function () {
   };
 })();
 
+// Shared table of all screens (each screen file adds one entry).
 Game.screens = Game.screens || {};
 
 Game.screens.help = (function () {
+  // Seconds since the screen opened (blinking "back" hint).
   let time = 0;
 
   return {
+    /** Called when the screen opens (no data needed). */
     enter() {
       time = 0;
     },
 
+    /**
+     * Any of Esc / Enter / H / a click goes back to the main menu.
+     * @param {number} dt - seconds since the last frame
+     */
     update(dt) {
       time += dt;
       const input = Game.input;
@@ -77,6 +98,10 @@ Game.screens.help = (function () {
       }
     },
 
+    /**
+     * Draws the darkened menu picture, the help page and the blinking "back" hint.
+     * @param {CanvasRenderingContext2D} ctx
+     */
     draw(ctx) {
       const C = Game.config;
       // the main menu picture, darkened, behind the page

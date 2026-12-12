@@ -15,6 +15,33 @@
       wait     = seconds it stops at each end (default 1)
 
   Falling rocks are placed in the map with the letter K, fire jets with J.
+
+  Exported (Game.hazards):
+    MovingPlatform(def, theme) - update(dt), draw(ctx, cam); fields x, y, w, h, moveX, moveY
+    FallingRock(col, row)      - reset(), isDangerous(), update(dt, world), draw(ctx, cam)
+    FireJet(col, row)          - phase(), isDangerous(), douse(x, y), update(dt), draw(ctx, cam, levelTime)
+
+  State machines:
+    MovingPlatform (a loop of 4 parts, driven by time, not by a state field):
+      wait at start (waitTime) -> move to end (moveTime) -> wait at end (waitTime) -> move back (moveTime) -> ...
+    FallingRock:
+      wait  -> shake  when the hero is below it and within 90 px sideways
+      shake -> fall   after ROCK_SHAKE_TIME
+      fall  -> gone   when it hits a solid block or falls out of the level (dust burst)
+      gone  -> wait   after ROCK_RESPAWN_TIME (reset(): hangs again and fades in)
+    FireJet (a loop driven by time; every jet starts at a different point of the loop):
+      off (FIRE_OFF_TIME) -> warn = smoke (FIRE_WARN_TIME) -> on = flame (FIRE_ON_TIME) -> off ...
+      While doused (FIRE_DOUSED_TIME after Marshall's water) the phase is always 'off'.
+
+  Config constants used: TILE, GRAVITY, MAX_FALL_SPEED, ROCK_SHAKE_TIME, ROCK_RESPAWN_TIME,
+    FIRE_OFF_TIME, FIRE_WARN_TIME, FIRE_ON_TIME, FIRE_DOUSED_TIME.
+
+  How js/screens/game.js uses this module:
+    - builds world.movers from level.movers, world.rocks from 'rock' spawns (K)
+      and world.fires from 'fire' spawns (J);
+    - moves the hero together with a platform he stands on (adds moveX / moveY);
+    - hurts the hero when he overlaps a rock or a jet while isDangerous() is true;
+    - calls douse(x, y) for every drop of Marshall's water.
 */
 
 Game.hazards = (function () {
@@ -22,12 +49,21 @@ Game.hazards = (function () {
 
   // ---------- Moving platform ----------
 
-  /** A platform that moves back and forth between two points. */
+  /**
+   * A platform that moves back and forth between two points.
+   * @constructor
+   * @param {{col:number, row:number, w?:number, dx?:number, dy?:number, speed?:number, wait?:number}} def
+   *   one entry of level.movers (see the header of this file)
+   * @param {string} theme - level theme ('cave' and 'volcano' draw stone, others wood)
+   */
   function MovingPlatform(def, theme) {
+    // start point (top-left, world px)
     this.startX = def.col * T();
     this.startY = def.row * T();
+    // how far it travels from the start point (px; may be negative)
     this.travelX = (def.dx || 0) * T();
     this.travelY = (def.dy || 0) * T();
+    // width in px
     this.w = (def.w || 2) * T();
     this.h = 20;                        // only the top counts for standing
     this.x = this.startX;
@@ -35,24 +71,31 @@ Game.hazards = (function () {
     this.moveX = 0;                     // how far it moved in the last frame
     this.moveY = 0;
     this.theme = theme;
+    // length of one trip; "|| 1" avoids a division by zero for a platform that does not move
     const distance = Math.hypot(this.travelX, this.travelY) || 1;
     this.moveTime = distance / (def.speed || 90);   // seconds for one way
     this.waitTime = def.wait === undefined ? 1 : def.wait;  // seconds it stops at each end
+    // clock of the movement loop (seconds)
     this.time = 0;
   }
 
   /**
    * Moves the platform: waits at the start, moves there, waits at the end, moves back.
    * The waits let the hero simply walk on; the moves slow down at both ends.
+   * @param {number} dt - frame time (seconds)
+   * @returns {void} Updates x, y and moveX, moveY (the step of this frame,
+   *   which game.js adds to the hero standing on it).
    */
   MovingPlatform.prototype.update = function (dt) {
     this.time += dt;
+    // time inside one full loop: wait + move + wait + move back
     const t = this.time % (this.moveTime * 2 + this.waitTime * 2);
     let k;                                   // 0 = start point, 1 = end point
     if (t < this.waitTime) k = 0;
     else if (t < this.waitTime + this.moveTime) k = (t - this.waitTime) / this.moveTime;
     else if (t < this.waitTime * 2 + this.moveTime) k = 1;
     else k = 1 - (t - this.waitTime * 2 - this.moveTime) / this.moveTime;
+    // cosine ease-in-out: k goes 0..1 slowly at both ends and fast in the middle
     k = 0.5 - 0.5 * Math.cos(k * Math.PI);   // smooth start and stop
     const nx = this.startX + this.travelX * k;
     const ny = this.startY + this.travelY * k;
@@ -62,6 +105,13 @@ Game.hazards = (function () {
     this.y = ny;
   };
 
+  /**
+   * Draws the platform: a grey stone slab in caves and on the volcano,
+   * otherwise wooden planks tied with green vines.
+   * @param {CanvasRenderingContext2D} ctx - canvas to draw on
+   * @param {{x:number, y:number}} cam - camera (top-left of the view in world px)
+   * @returns {void}
+   */
   MovingPlatform.prototype.draw = function (ctx, cam) {
     const x = Math.round(this.x - cam.x);
     const y = Math.round(this.y - cam.y);
@@ -79,8 +129,10 @@ Game.hazards = (function () {
       ctx.fillStyle = '#c8904f';
       ctx.fillRect(x, y, this.w, 5);
       ctx.fillStyle = '#6d4520';
+      // dark lines between the planks, every 24 px
       for (let px = x + 22; px < x + this.w; px += 24) ctx.fillRect(px, y + 5, 2, this.h - 5);
       ctx.fillStyle = '#3e8e3e';
+      // two green vines near the ends
       ctx.fillRect(x + 8, y, 6, this.h);
       ctx.fillRect(x + this.w - 14, y, 6, this.h);
       ctx.strokeStyle = '#4e3012';
@@ -91,18 +143,30 @@ Game.hazards = (function () {
 
   // ---------- Falling rock ----------
 
-  /** A rock hanging under the ceiling at block (col,row). */
+  /**
+   * A rock hanging under the ceiling at block (col,row).
+   * @constructor
+   * @param {number} col - map column of the K block
+   * @param {number} row - map row of the K block
+   */
   function FallingRock(col, row) {
+    // where it hangs (top-left, world px): a little inside the block
     this.homeX = col * T() + 4;
     this.homeY = row * T() + 2;
+    // hit box size (px)
     this.w = 40;
     this.h = 38;
     this.state = 'wait';    // 'wait' | 'shake' | 'fall' | 'gone'
+    // seconds left in 'shake' or 'gone'
     this.timer = 0;
     this.reset();
   }
 
-  /** Hangs the rock back in its place. */
+  /**
+   * Hangs the rock back in its place (state 'wait', speed 0) and starts the fade-in.
+   * Called by the constructor and when the 'gone' time is over.
+   * @returns {void}
+   */
   FallingRock.prototype.reset = function () {
     this.x = this.homeX;
     this.y = this.homeY;
@@ -111,7 +175,10 @@ Game.hazards = (function () {
     this.appear = 1;        // fades in after coming back
   };
 
-  /** True while the rock can hurt the hero. */
+  /**
+   * True while the rock can hurt the hero (only while it falls).
+   * @returns {boolean}
+   */
   FallingRock.prototype.isDangerous = function () {
     return this.state === 'fall';
   };
@@ -119,6 +186,10 @@ Game.hazards = (function () {
   /**
    * Updates the rock. It starts to shake when the hero comes close below it,
    * then falls and breaks on the ground (with rock pieces).
+   * @param {number} dt - frame time (seconds)
+   * @param {object} world - the game world (uses world.player and world.level;
+   *   adds rock pieces through Game.effects.burst)
+   * @returns {void}
    */
   FallingRock.prototype.update = function (dt, world) {
     const C = Game.config;
@@ -126,6 +197,7 @@ Game.hazards = (function () {
     this.appear = Math.max(0, this.appear - dt * 2);
 
     if (this.state === 'wait') {
+      // hero center within 90 px sideways and lower than the rock
       const dx = (p.x + p.w / 2) - (this.x + this.w / 2);
       if (Math.abs(dx) < 90 && p.y > this.y) {
         this.state = 'shake';
@@ -137,6 +209,7 @@ Game.hazards = (function () {
     } else if (this.state === 'fall') {
       this.vy = Math.min(this.vy + C.GRAVITY * dt, C.MAX_FALL_SPEED);
       this.y += this.vy * dt;
+      // the block under the bottom center of the rock
       const col = Math.floor((this.x + this.w / 2) / T());
       const row = Math.floor((this.y + this.h) / T());
       if (world.level.isSolid(col, row) || this.y > world.level.height) {
@@ -152,6 +225,13 @@ Game.hazards = (function () {
     }
   };
 
+  /**
+   * Draws the rock (shaking before it falls, fading in after it hangs again)
+   * and a few dust bits under it while it shakes. Draws nothing while 'gone'.
+   * @param {CanvasRenderingContext2D} ctx - canvas to draw on
+   * @param {{x:number, y:number}} cam - camera (top-left of the view in world px)
+   * @returns {void}
+   */
   FallingRock.prototype.draw = function (ctx, cam) {
     if (this.state === 'gone') return;
     const shake = this.state === 'shake' ? Math.sin(this.timer * 60) * 3 : 0;
@@ -192,22 +272,32 @@ Game.hazards = (function () {
    * A flame that shoots up out of a vent block at (col,row), 2 blocks high.
    * It repeats: off -> smoke (a warning) -> flame. Jets next to each other take turns.
    * Marshall's water puts it out for FIRE_DOUSED_TIME seconds.
+   * @constructor
+   * @param {number} col - map column of the J (vent) block
+   * @param {number} row - map row of the J (vent) block
    */
   function FireJet(col, row) {
     const C = Game.config;
     this.col = col;
+    // top of the vent block = bottom of the flame (world px)
     this.ventY = row * T();
     // danger zone of the flame (a little thinner than the block, so it feels fair)
     this.x = col * T() + 8;
     this.w = T() - 16;
     this.h = T() * 2;
     this.y = this.ventY - this.h;
+    // length of one off -> warn -> on loop (seconds)
     this.cycle = C.FIRE_OFF_TIME + C.FIRE_WARN_TIME + C.FIRE_ON_TIME;
+    // 0.9 s shift per column, so jets next to each other take turns
     this.time = (col * 0.9) % this.cycle;   // different start for every jet
     this.doused = 0;                         // seconds left with the fire out
   }
 
-  /** 'off', 'warn' (smoke) or 'on' (flame). */
+  /**
+   * The current part of the loop: 'off', 'warn' (smoke) or 'on' (flame).
+   * Always 'off' while the jet is doused.
+   * @returns {string} 'off' | 'warn' | 'on'
+   */
   FireJet.prototype.phase = function () {
     const C = Game.config;
     if (this.doused > 0) return 'off';
@@ -217,12 +307,23 @@ Game.hazards = (function () {
     return 'on';
   };
 
-  /** True while the flame can hurt the hero. */
+  /**
+   * True while the flame can hurt the hero (phase 'on'). The smoke is only a warning.
+   * @returns {boolean}
+   */
   FireJet.prototype.isDangerous = function () {
     return this.phase() === 'on';
   };
 
-  /** Marshall's water hits (x, y): puts the fire out if it is near the vent. Returns true on a hit. */
+  /**
+   * Marshall's water hits (x, y): puts the fire out if it is near the vent.
+   * The hit zone is the flame box, 6 px wider on each side and 8 px into the vent.
+   * Any hit in the zone restarts the doused time, even when the jet is off.
+   * @param {number} x - water drop x (world px)
+   * @param {number} y - water drop y (world px)
+   * @returns {boolean} true only if the jet was smoking or burning (so game.js can react);
+   *   false when the drop missed or the jet was already off / doused.
+   */
   FireJet.prototype.douse = function (x, y) {
     if (x < this.x - 6 || x > this.x + this.w + 6 || y < this.y || y > this.ventY + 8) return false;
     const wasBurning = this.doused <= 0 && this.phase() !== 'off';
@@ -230,11 +331,24 @@ Game.hazards = (function () {
     return wasBurning;
   };
 
+  /**
+   * Advances the loop clock and counts down the doused time.
+   * @param {number} dt - frame time (seconds)
+   * @returns {void}
+   */
   FireJet.prototype.update = function (dt) {
     this.time += dt;
     this.doused = Math.max(0, this.doused - dt);
   };
 
+  /**
+   * Draws the jet: steam when doused, smoke puffs in 'warn', a flickering flame in 'on',
+   * nothing in 'off' (the vent itself is a map block).
+   * @param {CanvasRenderingContext2D} ctx - canvas to draw on
+   * @param {{x:number, y:number}} cam - camera (top-left of the view in world px)
+   * @param {number} levelTime - seconds since the level started (drives the animation)
+   * @returns {void}
+   */
   FireJet.prototype.draw = function (ctx, cam, levelTime) {
     const phase = this.phase();
     const cx = this.x + this.w / 2 - cam.x;
@@ -258,6 +372,7 @@ Game.hazards = (function () {
     } else if (phase === 'on') {
       // flickering flame: red outside, orange, yellow inside
       const flick = Math.sin(levelTime * 30) * 4;
+      // each layer: [color, half width at the base, height]; drawn as a teardrop of two curves
       const layers = [['#e8430c', this.w / 2 + 6, this.h + flick], ['#ff9b1c', this.w / 2, this.h * 0.8 + flick], ['#ffe066', this.w / 4, this.h * 0.5]];
       layers.forEach(([color, half, height]) => {
         ctx.fillStyle = color;

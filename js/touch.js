@@ -6,7 +6,7 @@
   (phones are wider than 16:9, so there is room; on narrower screens the game is made
   a little smaller to make room - see Game.touch.sideWidth and main.js resize()).
 
-    left column:  ESC, ПАУЗА (top)      ◀ ▶ (bottom)
+    left column:  ESC (top)             ◀ above ▶ (two big buttons)
     right column: ENTER (top)           УМЕНИЕ, СКОК (bottom)
 
   The buttons are HTML <button>s and work like keys: they press and release the same
@@ -21,6 +21,13 @@
     Game.touch.layout(side)   - sets the column width (main.js resize())
     Game.touch.update()       - shows/hides in-level buttons, fills in the pup's skill (every frame)
     Game.touch.releaseAll()   - lets go of all buttons (window lost focus)
+
+  CSS hooks (css/style.css):
+    body.touch       - a touch device (marker class; no CSS rule needs it at the moment)
+    body.touch-side  - the columns are visible (landscape, side width > 0)
+    body.in-game     - a level is running: the gameOnly buttons are shown
+    --side           - CSS variable with the width of one column in px
+    .tb / .tb-big / .tb-arrow / .held / .tb-skill - the buttons and their states
 */
 
 Game.touch = (function () {
@@ -28,11 +35,9 @@ Game.touch = (function () {
   // big: a large button at the bottom (movement, jump, skill).
   const LEFT = [
     { action: 'back', label: 'ESC' },
-    { action: 'pause', label: 'ПАУЗА', gameOnly: true },
-    { row: [
-      { action: 'left', arrow: 'left', gameOnly: true, big: true },
-      { action: 'right', arrow: 'right', gameOnly: true, big: true }
-    ] }
+    // ◀ above ▶: two tall buttons, easy to find with a thumb (ESC opens the pause menu, so no ПАУЗА button)
+    { action: 'left', arrow: 'left', gameOnly: true, big: true },
+    { action: 'right', arrow: 'right', gameOnly: true, big: true }
   ];
   const RIGHT = [
     { action: 'confirm', label: 'ENTER' },
@@ -119,6 +124,10 @@ Game.touch = (function () {
     }
   }
 
+  /**
+   * A finger (or pen/mouse) goes down on a column: press the button under it.
+   * @param {PointerEvent} event
+   */
   function onDown(event) {
     const el = event.target.closest('.tb');
     if (!el) return;
@@ -130,6 +139,10 @@ Game.touch = (function () {
     hold(event.pointerId, el);
   }
 
+  /**
+   * A held finger moves: if it slides from one arrow onto the other, switch the action.
+   * @param {PointerEvent} event
+   */
   function onMove(event) {
     const old = fingers.get(event.pointerId);
     if (!old || !old.dataset.arrow) return;
@@ -142,6 +155,10 @@ Game.touch = (function () {
     }
   }
 
+  /**
+   * A finger is lifted, cancelled or lost: release its button.
+   * @param {PointerEvent} event
+   */
   function onUp(event) {
     if (fingers.has(event.pointerId)) releaseFinger(event.pointerId);
   }
@@ -162,14 +179,20 @@ Game.touch = (function () {
   }
 
   return {
+    // True when the touch buttons are in use (touch device, or a finger was seen).
     enabled: false,
 
+    /** Checks the device and builds the buttons on touch devices. Called once by main.js. */
     init() {
       this.enabled = detect();
       if (this.enabled) build();
       document.body.classList.toggle('touch', this.enabled);
     },
 
+    /**
+     * A finger touched the game picture (called by input.js): turn the buttons on
+     * if detect() missed this device, and resize to make room for them.
+     */
     noticeTouch() {
       if (this.enabled) return;
       this.enabled = true;
@@ -183,6 +206,9 @@ Game.touch = (function () {
      * phone is held upright). At least 27% of the height (at most 16% of the width,
      * for tablets), so the buttons are big
      * enough for small fingers; wider screens give the columns all the extra room.
+     * @param {number} winW - window width in CSS pixels
+     * @param {number} winH - window height in CSS pixels
+     * @returns {number} width of one column in CSS pixels
      */
     sideWidth(winW, winH) {
       if (!this.enabled || winW < winH) return 0;
@@ -192,11 +218,20 @@ Game.touch = (function () {
       return Math.floor((winW - gameW) / 2);
     },
 
+    /**
+     * Sets the width of the columns (CSS variable --side) and shows or hides them.
+     * Called by main.js resize().
+     * @param {number} side - width of one column in CSS pixels (0 = no columns)
+     */
     layout(side) {
       document.body.style.setProperty('--side', side + 'px');
       document.body.classList.toggle('touch-side', side > 0);
     },
 
+    /**
+     * Called every frame by main.js: shows the in-level buttons only on the game screen
+     * and writes the chosen pup's skill name under УМЕНИЕ.
+     */
     update() {
       if (!this.enabled) return;
       document.body.classList.toggle('in-game', Game.currentScreenName === 'game');
@@ -208,6 +243,7 @@ Game.touch = (function () {
       }
     },
 
+    /** Lets go of every held button (the window lost focus; called by input.js). */
     releaseAll() {
       [...fingers.keys()].forEach(releaseFinger);
     }

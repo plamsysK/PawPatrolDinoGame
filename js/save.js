@@ -17,6 +17,17 @@
   Saved object: { version: '4', hero: 'marshall',
                   pups: { marshall: { unlocked: 2, best: { level1: 2720 } }, chase: { ... } } }
   If storage is blocked (private mode), the game still works, it just forgets.
+
+  Public API (Game.save):
+    ORDER                    - the real level ids in play order
+    unlockedCount()          - how many levels the current pup has unlocked (1..5)
+    isUnlocked(levelId)      - can the current pup play this level?
+    unlock(levelId)          - opens a level (game screen, when the level before is done)
+    best(levelId)            - the current pup's record of a level (level select cards)
+    setBest(levelId, score)  - saves a record; true if it was a new one (complete panel)
+    lastHero() / setLastHero(id) - the pup chosen last time (hero select screen)
+  Used by js/screens/game.js, levels.js, select.js and main.js (Game.backFromLevel).
+  "unlocked: 1" means only level 1 is open; the training is always played first.
 */
 
 Game.save = (function () {
@@ -64,6 +75,7 @@ Game.save = (function () {
   }
 
   return {
+    // Level ids in play order (also used by the level select screen).
     ORDER,
 
     /** Number of levels the current pup has unlocked (at least 1). */

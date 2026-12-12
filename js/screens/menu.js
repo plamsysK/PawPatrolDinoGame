@@ -4,8 +4,18 @@
   The "СТАРТ" button painted in the image is made clickable and glows.
   Enter / Space / click on the button opens the hero selection screen.
   H (or the small button in the top-right corner) opens „Как се играе“ (js/screens/help.js).
+
+  Screen flow: menu -> select (hero) -> training or level select -> mission -> game ... -> win
+  (see the header of js/main.js for the full flow).
+  This is the first screen after loading (main.js) and the end point of the win screen.
+
+  Inputs: confirm (Enter) or jump (Space) or a click on START_BUTTON -> 'select';
+          help (H) or a click on HELP_BUTTON -> 'help'. Hovering a button shows a hand cursor.
+  Button rectangles: START_BUTTON and HELP_BUTTON below, in game pixels { x, y, w, h }.
+  Public API: Game.screens.menu = { enter, update, draw } (called by main.js).
 */
 
+// Shared table of all screens (each screen file adds one entry).
 Game.screens = Game.screens || {};
 
 Game.screens.menu = (function () {
@@ -38,12 +48,15 @@ Game.screens.menu = (function () {
   }
 
   return {
-    /** Called when the screen opens. */
+    /** Called when the screen opens (no data needed). Restarts the glow animation. */
     enter() {
       time = 0;
     },
 
-    /** Reads input and reacts to it. */
+    /**
+     * Reads input and reacts to it.
+     * @param {number} dt - seconds since the last frame
+     */
     update(dt) {
       time += dt;
       const input = Game.input;
@@ -63,7 +76,11 @@ Game.screens.menu = (function () {
       }
     },
 
-    /** Draws the menu. */
+    /**
+     * Draws the menu: the menu image (or a fallback), the glowing START frame
+     * and the "How to play" button.
+     * @param {CanvasRenderingContext2D} ctx
+     */
     draw(ctx) {
       const C = Game.config;
       const bg = Game.assets.get('menu');

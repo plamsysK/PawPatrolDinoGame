@@ -15,6 +15,62 @@
 
   Opened with: Game.changeScreen('game', { level: 'level1' })
   Lives, coins and score live in Game.session (they carry over between levels).
+
+  ---- Flow of a level ----
+  enter() builds the world from the level definition, then the screen runs a small
+  state machine kept in the variable `mode`:
+
+    'play'         normal play: hero, helpers, dangers, timer, gate and boss.
+    'scene'        level 2 only: Humdinger laughs and runs away, the hero waits.
+                   Goes back to 'play' when Humdinger is gone.
+    'bossEnd'      levels 4 and 5: the boss is calm (or caught). Timi or Ryder talks
+                   for def.endTime seconds (or until Enter), then 'complete'.
+    'complete'     "Mission complete" panel with the points. Enter opens the next
+                   mission, the win screen (def.final) or the level list.
+    'gameover'     no lives left. Enter starts a new session on the same level.
+    'trainingDone' training only: the hero passed the „КРАЙ“ sign; after a short
+                   celebration Ryder gives level 1 (the 'mission' screen).
+
+  Typical paths:
+    normal level:  play -> (Timi with the baby and all eggs) -> complete
+    boss level:    play -> gate opens -> boss fight -> bossEnd -> complete
+    any level:     play -> last life lost -> gameover
+  The pause menu (variable `paused`) sits on top of 'play', 'scene' and 'bossEnd'
+  and freezes the world while it is open.
+
+  ---- Modules used ----
+    Game.Level (js/tiles.js)  map, tiles, spawns, paw blocks, the boss gate
+    Game.Player, Game.Camera (js/camera.js), Game.physics (js/physics.js)
+                    the hero, scrolling and collisions
+    Game.boss       the Spinosaurus boss (level 4)
+    Game.humdinger  Humdinger Runner (level 5 chase) and Humdinger Boss (level 5)
+    Game.helpers    Timi, BabyDino, Checkpoint, Glachka, EndSign, Humdinger (scene), SpinoMom
+    Game.hazards    MovingPlatform, FallingRock, FireJet
+    Game.items      coins and eggs
+    Game.effects    particles, float texts, item pops, flying eggs
+    Game.hud        the top bar, the radio box and the boss bar
+    Game.help       the "How to play" page in the pause menu
+    Game.save       best scores and unlocked levels
+    Game.texts      all Bulgarian texts shown on screen
+    Game.session    hero, lives, coins and score of the current game
+
+  ---- Level definition fields (js/levels/*.js) read here ----
+    number, next, training, final  level number, next level id, training flag,
+                                   last level (opens the win screen)
+    radio, hints, babyName, babyImage  start radio text, Glachka's hints, the lost baby
+    movers, sceneCol               moving platforms, column of the Humdinger scene
+    boss ('spinosaurus'|'humdinger'), arena { from, to, groundRow }  the boss fight
+    chase                          settings of Humdinger's run (level 5)
+    texts                          level-specific texts that replace Game.texts keys
+    endTime                        seconds of the 'bossEnd' talk (default C.BOSS_END_TIME)
+    bossIcon                       icon of the boss bar in the HUD
+
+  ---- Public API (Game.screens.game) ----
+    enter(data)  start the level data.level
+    update(dt)   game logic for one frame
+    draw(ctx)    draw the world, the HUD and the panels
+    onBlur()     the window lost focus: open the pause menu
+    getWorld()   the world object (for tests and debugging)
 */
 
 Game.screens = Game.screens || {};
@@ -25,6 +81,8 @@ Game.screens.game = (function () {
   const TRAIL_DELAY = 18;    // the baby walks this many hero steps behind
 
   // The world shared with the player and the effects.
+  // It is one object for the whole game; enter() refills it for every level.
+  // Entities get it in their update(dt, world) calls.
   const world = {
     level: null,
     player: null,
@@ -42,7 +100,11 @@ Game.screens.game = (function () {
     boss: null,          // the boss: Spinosaurus (level 4) or Humdinger (level 5)
     runner: null,        // Humdinger running away with the eggs (level 5 chase)
     mama: null,          // mama Spinosaurus at the level 5 ending
-    /** Adds an effect (particle, water drop, net, wave...). */
+    /**
+     * Adds an effect (particle, water drop, net, wave...).
+     * Effects past MAX_EFFECTS are dropped, so the game never slows down.
+     * @param {object} effect  any object with update(dt, world) and draw(ctx, camera)
+     */
     addEffect(effect) {
       if (this.effects.length < MAX_EFFECTS) this.effects.push(effect);
     },
@@ -50,6 +112,11 @@ Game.screens.game = (function () {
      * An ability (water drop, net, dino call) reached point (x, y) with radius r.
      * Water puts out fire jets; every ability makes the boss dizzy.
      * Returns true if it hit something (then a water drop disappears).
+     * @param {string} type  'water', 'net', 'call'... (only 'water' douses fires)
+     * @param {number} x     world x of the ability
+     * @param {number} y     world y of the ability
+     * @param {number} r     radius of the ability in pixels
+     * @returns {boolean}
      */
     abilityHit(type, x, y, r) {
       let hit = false;
@@ -67,7 +134,12 @@ Game.screens.game = (function () {
       }
       return hit;
     },
-    /** Collects every item within radius r of (x, y) – used by Chase's net. */
+    /**
+     * Collects every item within radius r of (x, y) – used by Chase's net.
+     * @param {number} x  world x of the net centre
+     * @param {number} y  world y of the net centre
+     * @param {number} r  net radius in pixels
+     */
     collectAt(x, y, r) {
       this.items.forEach((item) => {
         if (!item.collected && Math.hypot(item.x + item.w / 2 - x, item.y + item.h / 2 - y) < r + item.w / 2) {
@@ -77,10 +149,11 @@ Game.screens.game = (function () {
     }
   };
 
+  // ---- Level state (reset in enter()) ----
   let levelId = null;        // id of the level, e.g. 'level1'
   let def = null;            // level definition (js/levels/*.js)
-  let camera = null;
-  let mode = 'play';         // 'play' | 'scene' | 'bossEnd' | 'complete' | 'gameover' | 'trainingDone'
+  let camera = null;         // Game.Camera that scrolls the view (made in enter())
+  let mode = 'play';         // 'play' | 'scene' | 'bossEnd' | 'complete' | 'gameover' | 'trainingDone' (see the file header)
   let levelStartScore = 0;   // session score when the level started (for the record)
   let finishTimer = 0;       // seconds until level 1 opens after the training
   let eggs = 0;              // eggs gathered in this level
@@ -104,25 +177,36 @@ Game.screens.game = (function () {
   let paused = null;         // null = playing, 'menu' = pause menu, 'help' = "How to play" page
   let pauseChoice = 0;       // selected line of the pause menu
   const PAUSE_ITEMS = ['pauseResume', 'pauseHelp', 'pauseExit'];   // keys in Game.texts
-  const PAUSE_BOX = { x: 300, y: 130, w: 360, h: 290 };
+  const PAUSE_BOX = { x: 300, y: 130, w: 360, h: 290 };            // pause panel, in screen pixels
 
-  /** Screen rectangle of one line of the pause menu (for drawing and mouse clicks). */
+  /**
+   * Screen rectangle of one line of the pause menu (for drawing and mouse clicks).
+   * @param {number} i  index in PAUSE_ITEMS
+   * @returns {{x:number, y:number, w:number, h:number}}
+   */
   function pauseItemRect(i) {
     return { x: PAUSE_BOX.x + 40, y: PAUSE_BOX.y + 80 + i * 52, w: PAUSE_BOX.w - 80, h: 40 };
   }
 
-  /** The game can only be paused while the level is running (not on the end panels). */
+  /**
+   * The game can only be paused while the level is running (not on the end panels).
+   * @returns {boolean} true in 'play', 'scene' and 'bossEnd'
+   */
   function canPause() {
     return mode === 'play' || mode === 'scene' || mode === 'bossEnd';
   }
 
-  /** Closes the pause menu and goes back to the game. */
+  /** Closes the pause menu and goes back to the game. Also resets the mouse cursor. */
   function resume() {
     paused = null;
     Game.setCursor('default');
   }
 
-  /** Runs the selected line of the pause menu. */
+  /**
+   * Runs the selected line of the pause menu:
+   * resume, open the "How to play" page, or leave the level (Game.backFromLevel).
+   * @param {number} i  index in PAUSE_ITEMS
+   */
   function choosePause(i) {
     const item = PAUSE_ITEMS[i];
     if (item === 'pauseResume') resume();
@@ -133,7 +217,12 @@ Game.screens.game = (function () {
     }
   }
 
-  /** Input while the game is paused. The world does not move. */
+  /**
+   * Input while the game is paused. The world does not move.
+   * Keys: up/down choose a line, confirm/jump run it, pause/back resume.
+   * Mouse/touch: hover selects a line, click runs it.
+   * @param {object} input  Game.input
+   */
   function updatePause(input) {
     if (paused === 'help') {
       // any of these closes the help page and shows the pause menu again
@@ -147,6 +236,7 @@ Game.screens.game = (function () {
       resume();
       return;
     }
+    // keyboard: move the selection, wrapping around at both ends
     if (input.wasPressed('up')) pauseChoice = (pauseChoice + PAUSE_ITEMS.length - 1) % PAUSE_ITEMS.length;
     if (input.wasPressed('down')) pauseChoice = (pauseChoice + 1) % PAUSE_ITEMS.length;
 
@@ -160,12 +250,16 @@ Game.screens.game = (function () {
         if (input.pointer.clicked) choosePause(i);
       }
     });
+    // a click may have closed the menu already, so check `paused` again
     if (paused) Game.setCursor(over ? 'pointer' : 'default');
 
     if (paused && (input.wasPressed('confirm') || input.wasPressed('jump'))) choosePause(pauseChoice);
   }
 
-  /** Draws the pause menu (or the help page) over the frozen game. */
+  /**
+   * Draws the pause menu (or the help page) over the frozen game.
+   * @param {CanvasRenderingContext2D} ctx
+   */
   function drawPause(ctx) {
     const C = Game.config;
     const T = Game.texts;
@@ -177,6 +271,7 @@ Game.screens.game = (function () {
         { size: 8, align: 'center', color: C.COLORS.yellow, outlineWidth: 1 });
       return;
     }
+    // the menu: title, one button per line (the selected one is yellow), hint at the bottom
     const b = PAUSE_BOX;
     Game.draw.panel(ctx, b.x, b.y, b.w, b.h, 'rgba(16,26,60,0.96)', '#7fb2ff', 4, 14);
     Game.draw.text(ctx, T.pauseTitle, C.WIDTH / 2, b.y + 42,
@@ -195,33 +290,64 @@ Game.screens.game = (function () {
 
   // ---------- Small helpers ----------
 
-  /** Replaces {hero}, {eggs} and {baby} (the level's lost baby) in a level text. */
+  /**
+   * Replaces {hero}, {eggs} and {baby} (the level's lost baby) in a level text.
+   * Note: {hero} is replaced only once; {eggs} and {baby} everywhere.
+   * @param {string} text  text with placeholders
+   * @returns {string}
+   */
   function fillText(text) {
     return text.replace('{hero}', Game.session.hero.name).replace(/\{eggs\}/g, world.level.totalEggs)
       .replace(/\{baby\}/g, def.babyName || 'бебето');
   }
 
-  /** A game text; a level can replace it with its own (def.texts, e.g. Humdinger texts in level 5). */
+  /**
+   * A game text; a level can replace it with its own (def.texts, e.g. Humdinger texts in level 5).
+   * @param {string} key  key in Game.texts / def.texts
+   * @returns {string}
+   */
   function levelText(key) {
     return (def.texts && def.texts[key]) || Game.texts[key];
   }
 
+  /**
+   * Shows a big message in the middle of the screen (replaces the current one).
+   * @param {string} text
+   * @param {number} [seconds=2]  how long it stays
+   */
   function showMessage(text, seconds) {
     message = { text, time: seconds || 2 };
   }
 
-  /** Radio message from Ryder (or from speaker 'timi'). */
+  /**
+   * Radio message from Ryder (or from speaker 'timi'), drawn by the HUD.
+   * @param {string} text
+   * @param {string|null} [speaker]  null = Ryder, 'timi' = Timi
+   * @param {number} [seconds=C.RADIO_TIME]  how long it stays
+   */
   function showRadio(text, speaker, seconds) {
     radio = { text, time: seconds || C.RADIO_TIME };
     radioSpeaker = speaker || null;
   }
 
-  /** Floating "+points" text. */
+  /**
+   * Floating "+points" text that rises from (x, y) and fades.
+   * @param {number} x  world x
+   * @param {number} y  world y
+   * @param {string} text
+   * @param {string} color  CSS color
+   */
   function floatText(x, y, text, color) {
     world.addEffect(new Game.effects.FloatText(x, y, text, color));
   }
 
-  /** Adds paw coins; every COINS_FOR_LIFE coins give an extra life. */
+  /**
+   * Adds paw coins and their points; every COINS_FOR_LIFE coins give an extra life.
+   * Changes Game.session (coins, score, lives) and levelCoins.
+   * @param {number} n  number of coins
+   * @param {number} x  world x for the "+points" text
+   * @param {number} y  world y for the "+points" text
+   */
   function addCoins(n, x, y) {
     const s = Game.session;
     s.coins += n;
@@ -235,7 +361,11 @@ Game.screens.game = (function () {
     }
   }
 
-  /** Counts one more egg; tells the player when all eggs are found. */
+  /**
+   * Counts one more egg and its points; tells the player (radio) when all eggs are found.
+   * @param {number} x  world x for the effects
+   * @param {number} y  world y for the effects
+   */
   function addEgg(x, y) {
     eggs += 1;
     Game.session.score += C.SCORE.egg;
@@ -244,7 +374,11 @@ Game.screens.game = (function () {
     if (eggs === world.level.totalEggs) showRadio(Game.texts.allEggs);
   }
 
-  /** Picks up an item lying in the level. */
+  /**
+   * Picks up an item lying in the level (a coin or an egg). Does nothing twice.
+   * The item is removed from world.items later, in updateHelpers().
+   * @param {object} item  a Game.items.Item
+   */
   function collect(item) {
     if (item.collected) return;
     item.collected = true;
@@ -254,7 +388,12 @@ Game.screens.game = (function () {
     else if (item.type === 'egg') addEgg(x, y);
   }
 
-  /** The hero hit a paw block from below: let out what is inside. */
+  /**
+   * The hero hit a paw block from below: let out what is inside
+   * (a coin, an egg or the PAW Patrol badge). Empty blocks do nothing.
+   * @param {number} col  tile column of the block
+   * @param {number} row  tile row of the block
+   */
   function openPawBlock(col, row) {
     const contents = world.level.hitPawBlock(col, row);
     if (!contents) return;
@@ -272,6 +411,7 @@ Game.screens.game = (function () {
   /**
    * Fills the trail with one position (default: the hero's feet).
    * The baby then walks from there along the hero's new steps.
+   * @param {{x:number, y:number}} [from]  start position in world pixels
    */
   function resetTrail(from) {
     const p = world.player;
@@ -283,6 +423,7 @@ Game.screens.game = (function () {
   /**
    * What the camera follows: the hero, or during the boss fight a fixed point,
    * so the whole arena (from the gate to Timi) stays on screen.
+   * @returns {object} the player, or a fake box with x, y, w, h, facing
    */
   function cameraTarget() {
     const p = world.player;
@@ -291,7 +432,11 @@ Game.screens.game = (function () {
     return { x: centerX - p.w / 2, y: p.y, w: p.w, h: p.h, facing: 0 };
   }
 
-  /** Puts the hero back at the last checkpoint. */
+  /**
+   * Puts the hero back at the last checkpoint, with a short time of safety.
+   * Also brings a following baby along, resets the boss and snaps the camera.
+   * @param {string} text  message shown in the middle
+   */
   function respawn(text) {
     const p = world.player;
     p.reset(respawnPoint);
@@ -304,7 +449,11 @@ Game.screens.game = (function () {
     showMessage(text, 1.5);
   }
 
-  /** Loses a life (or the game, when no lives are left). */
+  /**
+   * Loses a life (or the game, when no lives are left: mode becomes 'gameover').
+   * In the training no life is lost, the hero only respawns.
+   * @param {string} text  message shown after the respawn
+   */
   function loseLife(text) {
     const p = world.player;
     Game.effects.burst(world, p.x + p.w / 2, p.y + p.h / 2, '#ff9b3d', 16, { speed: 200 });
@@ -319,7 +468,10 @@ Game.screens.game = (function () {
     respawn(text);
   }
 
-  /** Lava or sea water touched: the badge bounces you out, otherwise a life is lost. */
+  /**
+   * The hero was hurt (lava, sea water, a rock, a fire jet or the boss):
+   * the badge bounces you out and is used up, otherwise a life is lost.
+   */
   function hitDanger() {
     const p = world.player;
     if (hasBadge) {
@@ -343,12 +495,19 @@ Game.screens.game = (function () {
     }
   }
 
-  /** True if the next level exists (is already made). */
+  /**
+   * True if the next level exists (is already made).
+   * @returns {boolean}
+   */
   function hasNextLevel() {
     return !!(def.next && Game.levels[def.next]);
   }
 
-  /** Mission done: add the bonus points, save the record, unlock the next level. */
+  /**
+   * Mission done: add the bonus points, save the record, unlock the next level.
+   * Switches mode to 'complete' and fills `summary` for drawComplete().
+   * The record is the score earned in this level only (score - levelStartScore).
+   */
   function completeLevel() {
     mode = 'complete';
     screenTime = 0;
@@ -365,17 +524,24 @@ Game.screens.game = (function () {
 
   // ---------- Update parts ----------
 
-  /** Checks items, checkpoints, the baby and Timi against the hero. */
+  /**
+   * Checks items, checkpoints, the baby and Timi against the hero.
+   * May call completeLevel() (mode becomes 'complete') when Timi is reached
+   * with the baby and all eggs.
+   * @param {number} dt  frame time in seconds
+   */
   function updateHelpers(dt) {
     const p = world.player;
     const overlaps = Game.physics.overlaps;
 
+    // Coins and eggs: touch to collect, then drop them from the list.
     world.items.forEach((item) => {
       item.update(dt);
       if (!item.collected && overlaps(p, item)) collect(item);
     });
     world.items = world.items.filter((item) => !item.collected);
 
+    // Triceratops checkpoints: the first touch sets the new respawn point.
     world.checkpoints.forEach((cp) => {
       cp.update(dt);
       if (!cp.active && overlaps(p, cp)) {
@@ -397,6 +563,8 @@ Game.screens.game = (function () {
         Game.effects.burst(world, baby.footX, baby.footY - 40, '#ffd23f', 16, { speed: 180 });
       }
       if (baby.following) {
+        // Add a trail point only when the hero really moved (> 2 px), so the baby
+        // stops when the hero stands still. trail[0] is the oldest point.
         const last = trail[trail.length - 1];
         const feet = { x: p.x + p.w / 2, y: p.y + p.h };
         if (Math.hypot(feet.x - last.x, feet.y - last.y) > 2) {
@@ -415,6 +583,7 @@ Game.screens.game = (function () {
         if (baby && baby.following && eggs >= world.level.totalEggs) {
           completeLevel();
         } else if (!timiTalking) {
+          // Tell what is still missing, only once per visit (timiTalking).
           const missing = world.level.totalEggs - eggs;
           showMessage(baby && !baby.following ? fillText(Game.texts.timiNeedBaby) : Game.texts.timiNeedEggs + missing, 2.5);
         }
@@ -428,6 +597,7 @@ Game.screens.game = (function () {
   /**
    * Moves the platforms. A hero standing on one moves together with it
    * (physics.moveAndCollide sets player.riding when the hero lands on a platform).
+   * @param {number} dt  frame time in seconds
    */
   function updateMovers(dt) {
     const p = world.player;
@@ -440,7 +610,11 @@ Game.screens.game = (function () {
     });
   }
 
-  /** Fire jets: the flame costs a life (Marshall's water puts it out, see world.abilityHit). */
+  /**
+   * Fire jets: the flame costs a life (Marshall's water puts it out, see world.abilityHit).
+   * @param {number} dt  frame time in seconds
+   * @returns {boolean} true if a burning jet touched the hero (and he is not invincible)
+   */
   function updateFires(dt) {
     const p = world.player;
     let burned = false;
@@ -453,7 +627,8 @@ Game.screens.game = (function () {
 
   /**
    * The boss gate: it opens when every egg is gathered.
-   * At the closed gate Timi's radio tells how many eggs are still missing.
+   * At the closed gate a message tells how many eggs are still missing.
+   * Does nothing once the fight has started (then the gate is closed behind the hero).
    */
   function updateGate() {
     const level = world.level;
@@ -465,13 +640,17 @@ Game.screens.game = (function () {
       Game.effects.burst(world, gx, world.boss.footY - 70, '#ffd23f', 30, { speed: 260 });
       return;
     }
+    // Still closed: talk once each time the hero walks up to the gate.
     const p = world.player;
     const atGate = p.x + p.w >= level.gateCol() * C.TILE - 6;
     if (atGate && !gateTalking) showMessage(levelText('gateClosed') + (level.totalEggs - eggs), 2.5);
     gateTalking = atGate;
   }
 
-  /** Who talks in the radio during the boss fight: Timi (Spinosaurus) or Ryder (Humdinger). */
+  /**
+   * Who talks in the radio during the boss fight: Timi (Spinosaurus) or Ryder (Humdinger).
+   * @returns {string|null} 'timi', or null for Ryder (see showRadio)
+   */
   function bossSpeaker() {
     return def.boss === 'humdinger' ? null : 'timi';
   }
@@ -480,13 +659,18 @@ Game.screens.game = (function () {
    * The boss fight: starts when the hero walks into the arena (the gate closes behind),
    * then checks the boss body and its dangers (shockwaves, tail, mud balls) against the hero.
    * Returns true if the hero was hurt.
+   * A calming hit may call onCalmHit(), which can switch mode to 'bossEnd'.
+   * @param {number} dt  frame time in seconds
+   * @returns {boolean}
    */
   function updateBoss(dt) {
     const b = world.boss;
     const p = world.player;
     const overlaps = Game.physics.overlaps;
 
-    // The fight starts a little inside the arena.
+    // ---- Before the fight ----
+    // The fight starts a little inside the arena (only after the gate was opened).
+    // From then on the hero respawns at the arena entrance.
     if (!bossFight) {
       if (!world.level.hasClosedGate() && p.x > (def.arena.from + 1.5) * C.TILE) {
         bossFight = true;
@@ -499,6 +683,7 @@ Game.screens.game = (function () {
       return false;
     }
 
+    // ---- During the fight ----
     b.update(dt, world);
     if (!b.isActive()) return false;
 
@@ -520,6 +705,7 @@ Game.screens.game = (function () {
       if (b.isHarmful() && p.invincible <= 0) return true;
     }
 
+    // The boss's attacks (shockwaves, tail, mud balls) as boxes.
     if (p.invincible > 0) return false;
     return b.dangerBoxes().some((box) => overlaps(p, box));
   }
@@ -527,6 +713,8 @@ Game.screens.game = (function () {
   /**
    * One icon of the boss bar is filled. When all are full the ending starts:
    * Timi explains (level 4), or mama Spinosaurus comes for her eggs (level 5).
+   * Side effects: mode becomes 'bossEnd', bossEndTimer starts (def.endTime or
+   * C.BOSS_END_TIME), and in level 5 world.mama is created off screen.
    */
   function onCalmHit() {
     const b = world.boss;
@@ -548,7 +736,11 @@ Game.screens.game = (function () {
     }
   }
 
-  /** Level 5 ending: when mama Spinosaurus arrives, every egg flies from Humdinger's bag to her. */
+  /**
+   * Level 5 ending: when mama Spinosaurus arrives, every egg flies from Humdinger's bag to her.
+   * The eggs start one after the other (0.15 s apart) and land in rows of 5.
+   * @param {number} dt  frame time in seconds
+   */
   function updateMama(dt) {
     const mama = world.mama;
     if (!mama) return;
@@ -565,8 +757,13 @@ Game.screens.game = (function () {
   }
 
   // ---------- Drawing ----------
+  // Backgrounds are drawn in screen pixels. Parallax: far layers move by a small
+  // part of camera.x (e.g. 0.05), near layers by a bigger part (e.g. 0.5).
 
-  /** Beach background: sky, sun, sea with waves, a far volcano island and palm trees. */
+  /**
+   * Beach background: sky, sun, sea with waves, a far volcano island and palm trees.
+   * @param {CanvasRenderingContext2D} ctx
+   */
   function drawBeach(ctx) {
     const W = C.WIDTH;
     const H = C.HEIGHT;
@@ -612,7 +809,12 @@ Game.screens.game = (function () {
     for (let x = -off - 100; x < W + spacing; x += spacing) drawPalm(ctx, x, 455);
   }
 
-  /** One palm tree with its foot at (x, y). */
+  /**
+   * One palm tree with its foot at (x, y): a bent trunk, five leaves and coconuts.
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {number} x  screen x of the trunk foot
+   * @param {number} y  screen y of the trunk foot
+   */
   function drawPalm(ctx, x, y) {
     ctx.fillStyle = '#8b5a2b';
     for (let i = 0; i < 8; i++) ctx.fillRect(x + i * 3, y - 20 - i * 18, 14, 20); // bent trunk
@@ -631,7 +833,10 @@ Game.screens.game = (function () {
     ctx.fill();
   }
 
-  /** Clouds that move slowly. */
+  /**
+   * Five blocky clouds that move slowly and wrap around the screen edges.
+   * @param {CanvasRenderingContext2D} ctx
+   */
   function drawClouds(ctx) {
     const W = C.WIDTH;
     ctx.fillStyle = 'rgba(255,255,255,0.9)';
@@ -643,7 +848,15 @@ Game.screens.game = (function () {
     }
   }
 
-  /** Repeating hills for the jungle background (parallax). */
+  /**
+   * A row of repeating triangle hills (parallax), used by several backgrounds.
+   * @param {CanvasRenderingContext2D} ctx
+   * @param {number} offset  scroll offset in pixels (camera.x times the parallax factor)
+   * @param {number} baseY   screen y of the hill feet
+   * @param {number} height  hill height in pixels
+   * @param {number} width   width of one hill in pixels
+   * @param {string} color   fill color
+   */
   function drawHills(ctx, offset, baseY, height, width, color) {
     ctx.fillStyle = color;
     ctx.beginPath();
@@ -659,7 +872,11 @@ Game.screens.game = (function () {
     ctx.fill();
   }
 
-  /** Jungle background (used by levels without the beach theme). */
+  /**
+   * Jungle background: sky, clouds and two rows of green hills.
+   * The default for themes without their own background.
+   * @param {CanvasRenderingContext2D} ctx
+   */
   function drawJungle(ctx) {
     const sky = ctx.createLinearGradient(0, 0, 0, C.HEIGHT);
     sky.addColorStop(0, '#6ec3f2');
@@ -671,7 +888,10 @@ Game.screens.game = (function () {
     drawHills(ctx, camera.x * 0.5, 440, 70, 220, '#5e9e4e');
   }
 
-  /** Valley at sunset (level 5): orange-pink sky, a big low sun, purple and green hills. */
+  /**
+   * Valley at sunset (level 5): orange-pink sky, a big low sun, purple and green hills.
+   * @param {CanvasRenderingContext2D} ctx
+   */
   function drawSunset(ctx) {
     const sky = ctx.createLinearGradient(0, 0, 0, C.HEIGHT);
     sky.addColorStop(0, '#5b3e9e');
@@ -689,7 +909,11 @@ Game.screens.game = (function () {
     drawHills(ctx, camera.x * 0.5, 450, 70, 230, '#4f8a4a');
   }
 
-  /** Cave background: dark rock walls, stalactites and glowing crystals (parallax). */
+  /**
+   * Cave background: dark rock walls, stalactites and glowing crystals (parallax).
+   * The crystals twinkle with screenTime.
+   * @param {CanvasRenderingContext2D} ctx
+   */
   function drawCave(ctx) {
     const W = C.WIDTH;
     const H = C.HEIGHT;
@@ -736,7 +960,11 @@ Game.screens.game = (function () {
     }
   }
 
-  /** Volcano background: a red evening sky, a big smoking volcano and glowing embers (parallax). */
+  /**
+   * Volcano background: a red evening sky, a big smoking volcano and glowing embers (parallax).
+   * Smoke and embers are animated with screenTime.
+   * @param {CanvasRenderingContext2D} ctx
+   */
   function drawVolcano(ctx) {
     const W = C.WIDTH;
     const H = C.HEIGHT;
@@ -790,7 +1018,11 @@ Game.screens.game = (function () {
     }
   }
 
-  /** Cave darkness: the screen is darker away from the hero (like a lamp around the pup). */
+  /**
+   * Cave darkness: the screen is darker away from the hero (like a lamp around the pup).
+   * Clear up to 150 px from the hero, then darker up to 60% at 480 px.
+   * @param {CanvasRenderingContext2D} ctx
+   */
   function drawDarkness(ctx) {
     const p = world.player;
     const x = p.x + p.w / 2 - camera.x;
@@ -802,9 +1034,14 @@ Game.screens.game = (function () {
     ctx.fillRect(0, 0, C.WIDTH, C.HEIGHT);
   }
 
-  /** Big message in the middle of the screen. */
+  /**
+   * Big message in the middle of the screen (see showMessage).
+   * The panel width fits the text.
+   * @param {CanvasRenderingContext2D} ctx
+   */
   function drawMessage(ctx) {
     if (!message) return;
+    // measure the text with the same font Game.draw.text uses
     ctx.save();
     ctx.font = '16px ' + C.FONT_FAMILY;
     const w = ctx.measureText(message.text).width + 48;
@@ -814,7 +1051,12 @@ Game.screens.game = (function () {
       { size: 16, align: 'center', baseline: 'middle', color: C.COLORS.yellow, outlineWidth: 2 });
   }
 
-  /** "Mission complete" panel with the points. */
+  /**
+   * "Mission complete" panel with the points from `summary`
+   * (eggs, coins, baby or boss bonus, time bonus, total), a "new record" line,
+   * a "coming soon" line when there is no next level yet, and a blinking hint.
+   * @param {CanvasRenderingContext2D} ctx
+   */
   function drawComplete(ctx) {
     const s = summary;
     const px = 230, py = 120, pw = 500, ph = 330;
@@ -850,7 +1092,10 @@ Game.screens.game = (function () {
     }
   }
 
-  /** "Game over" panel. */
+  /**
+   * "Game over" panel: title, the hero's picture, a text and a blinking hint.
+   * @param {CanvasRenderingContext2D} ctx
+   */
   function drawGameOver(ctx) {
     ctx.fillStyle = 'rgba(0,0,0,0.6)';
     ctx.fillRect(0, 0, C.WIDTH, C.HEIGHT);
@@ -865,18 +1110,27 @@ Game.screens.game = (function () {
     }
   }
 
+  // ---------- Public API (called by Game.changeScreen and the main loop) ----------
   return {
-    /** Gives access to the world (used by tests and for debugging in the console). */
+    /**
+     * Gives access to the world (used by tests and for debugging in the console).
+     * @returns {object} the shared world object
+     */
     getWorld() {
       return world;
     },
 
-    /** data.level = id of the level in Game.levels (default 'level1'). */
+    /**
+     * Starts a level: builds the map, the hero and everything placed on the map,
+     * then resets all level state and plays Ryder's start radio (def.radio).
+     * @param {{level?: string}} [data]  data.level = id of the level in Game.levels (default 'level1')
+     */
     enter(data) {
       levelId = (data && data.level) || 'level1';
       def = Game.levels[levelId];
       world.level = new Game.Level(def);
       world.player = new Game.Player(Game.session.hero, world.level.start);
+      // Empty everything left over from the previous level.
       world.effects = [];
       world.items = [];
       world.checkpoints = [];
@@ -899,6 +1153,8 @@ Game.screens.game = (function () {
       hintSpawns.forEach((s, i) => {
         world.hints.push(new Game.helpers.Glachka(s.col, s.row, (def.hints || [])[i] || ''));
       });
+      // Every other spawn becomes its entity. A 'humdinger' spawn is the runner
+      // in a chase level (def.chase), otherwise the short scene Humdinger (level 2).
       world.level.spawns.forEach((s) => {
         if (s.type === 'coin' || s.type === 'egg') world.items.push(new Game.items.Item(s.type, s.col, s.row));
         else if (s.type === 'checkpoint') world.checkpoints.push(new Game.helpers.Checkpoint(s.col, s.row));
@@ -915,6 +1171,7 @@ Game.screens.game = (function () {
         } else if (s.type === 'boss') world.boss = new Game.boss.Spinosaurus(s.col, s.row, def.arena);
       });
 
+      // Reset the level state and snap the camera to the hero.
       levelStartScore = Game.session.score;
       camera = new Game.Camera();
       camera.follow(world.player, world.level, 0, true);
@@ -937,7 +1194,12 @@ Game.screens.game = (function () {
       showRadio(fillText(def.radio));
     },
 
-    /** Game logic for one frame. */
+    /**
+     * Game logic for one frame. First the pause menu, then the end modes
+     * ('complete', 'trainingDone', 'gameover', 'bossEnd', 'scene'), each of which
+     * returns early. The rest of the function is the normal 'play' frame.
+     * @param {number} dt  frame time in seconds
+     */
     update(dt) {
       const input = Game.input;
 
@@ -946,16 +1208,19 @@ Game.screens.game = (function () {
         updatePause(input);
         return;
       }
+      // P or Esc opens the pause menu (on the end panels 'back' means "leave" instead).
       if (canPause() && (input.wasPressed('pause') || input.wasPressed('back'))) {
         paused = 'menu';
         pauseChoice = 0;
         return;
       }
 
+      // These run in every mode: the clock for blinking texts, tile animations, effects.
       screenTime += dt;
       world.level.update(dt);
       world.effects = world.effects.filter((e) => e.update(dt, world));
 
+      // ---- Mode 'complete': the panel waits for Enter (next) or Esc (back) ----
       if (mode === 'complete') {
         world.timi.update(dt);
         if (input.wasPressed('confirm') || input.wasPressed('jump')) {
@@ -967,6 +1232,7 @@ Game.screens.game = (function () {
         }
         return;
       }
+      // ---- Mode 'trainingDone' ----
       if (mode === 'trainingDone') {
         // Short celebration, then Ryder gives the first real mission.
         camera.follow(world.player, world.level, dt, false);
@@ -978,6 +1244,7 @@ Game.screens.game = (function () {
         }
         return;
       }
+      // ---- Mode 'gameover': Enter starts a new session (full lives) on this level ----
       if (mode === 'gameover') {
         if (input.wasPressed('confirm') || input.wasPressed('jump')) {
           Game.newSession(Game.session.hero);
@@ -988,6 +1255,7 @@ Game.screens.game = (function () {
         return;
       }
 
+      // ---- Mode 'bossEnd' ----
       if (mode === 'bossEnd') {
         // The boss is calm (or caught). Timi or Ryder talks, the hero can walk around,
         // then the mission is complete.
@@ -1005,6 +1273,7 @@ Game.screens.game = (function () {
       // Moving platforms always move (also during the Humdinger scene).
       updateMovers(dt);
 
+      // ---- Mode 'scene' (level 2) ----
       if (mode === 'scene') {
         // Humdinger laughs and runs away; the hero waits.
         const hd = world.humdinger;
@@ -1017,20 +1286,24 @@ Game.screens.game = (function () {
         return;
       }
 
-      // Timer (not in the training)
+      // ---- Mode 'play' ----
+
+      // Timer (not in the training). Time up costs a life and restarts the timer.
       if (!def.training) timeLeft -= dt;
       if (timeLeft <= 0) {
         timeLeft = C.LEVEL_TIME;
         loseLife(Game.texts.timeUp);
+        // not 'play' any more means that was the last life: game over
         if (mode !== 'play') return;
       }
 
-      // Hero
+      // Hero (p.bumped is set when the head hit a paw block this frame)
       const p = world.player;
       p.update(dt, world);
       if (p.bumped) openPawBlock(p.bumped.col, p.bumped.row);
 
       updateHelpers(dt);
+      // not 'play' any more means Timi completed the mission
       if (mode !== 'play') return;
 
       // Training: passing the end sign finishes it.
@@ -1062,7 +1335,7 @@ Game.screens.game = (function () {
         if (runner.isGone()) world.boss.appear();
       }
 
-      // Falling rocks
+      // Falling rocks: a hit breaks the rock, it comes back after ROCK_RESPAWN_TIME.
       let hitByRock = false;
       world.rocks.forEach((rock) => {
         rock.update(dt, world);
@@ -1083,7 +1356,7 @@ Game.screens.game = (function () {
         if (mode !== 'play') return;   // the boss is calm: Timi talks now
       }
 
-      // Dangers
+      // Dangers: one hit per frame at most (rock/fire/boss, then tile hazards, then falling out).
       if (hitByRock || burned || bossHurt) hitDanger();
       else if (p.invincible <= 0 && Game.physics.touchesHazard(p, world.level)) hitDanger();
       else if (p.y > world.level.height + 100) fellOut();
@@ -1095,7 +1368,12 @@ Game.screens.game = (function () {
       camera.follow(cameraTarget(), world.level, dt, false);
     },
 
-    /** Draws the world, the HUD and the panels. */
+    /**
+     * Draws the world, the HUD and the panels.
+     * Order (back to front): background by theme, tiles, entities, the hero,
+     * effects, rocks, cave darkness, Glachka's hints, HUD, message/end panels, pause menu.
+     * @param {CanvasRenderingContext2D} ctx
+     */
     draw(ctx) {
       if (world.level.theme === 'beach') drawBeach(ctx);
       else if (world.level.theme === 'cave') drawCave(ctx);
@@ -1103,6 +1381,7 @@ Game.screens.game = (function () {
       else if (world.level.theme === 'sunset') drawSunset(ctx);
       else drawJungle(ctx);
 
+      // The map and everything on it (world coordinates, shifted by the camera)
       world.level.draw(ctx, camera);
       world.movers.forEach((m) => m.draw(ctx, camera));
       world.fires.forEach((f) => f.draw(ctx, camera, world.level.time));
@@ -1121,6 +1400,7 @@ Game.screens.game = (function () {
       if (world.level.theme === 'cave') drawDarkness(ctx);
       world.hints.forEach((g) => g.draw(ctx, camera));   // after the darkness, so hints are easy to read
 
+      // HUD: the radio shows only in 'play' and 'bossEnd'; the boss bar only during the fight.
       Game.hud.draw(ctx, {
         player: world.player,
         lives: Game.session.lives,
@@ -1141,7 +1421,10 @@ Game.screens.game = (function () {
       if (paused) drawPause(ctx);
     },
 
-    /** The window lost focus (another tab or app): pause, so the pup doesn't get hurt meanwhile. */
+    /**
+     * The window lost focus (another tab or app): pause, so the pup doesn't get hurt meanwhile.
+     * Does nothing if already paused or on an end panel.
+     */
     onBlur() {
       if (!paused && canPause()) {
         paused = 'menu';
