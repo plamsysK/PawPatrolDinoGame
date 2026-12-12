@@ -27,7 +27,8 @@ css/style.css
 js/
   main.js            Game loop (update + draw), screen manager
   config.js          Constants: sizes, gravity, speeds
-  input.js           Keyboard + mouse/touch input (actions: left, right, jump, confirm, back…)
+  input.js           Keyboard + mouse/touch input (actions: left, right, jump, ability, confirm, back, pause, help)
+  touch.js           Big touch buttons in two columns beside the game (phones and tablets)
   assets.js          Image loading + fallback placeholders
   draw.js            Drawing helpers: outlined pixel text, panels, bones, paw prints
   texts.js           All Bulgarian texts in one place
@@ -55,13 +56,15 @@ js/
     select.js        Hero selection (5 cards with stats)
     mission.js       Ryder gives the mission (before every level)
     levels.js        Level select (unlocked levels + records)
-    game.js          Gameplay: lives, timer, dangers, mission check, complete / game over panels
+    game.js          Gameplay: lives, timer, dangers, mission check, pause menu, complete / game over panels
     win.js           Win screen after level 5 (Ryder, all pups, final score)
+    help.js          „Как се играе“ page (from the main menu and the pause menu)
   hud.js             Lives, coins, eggs, level, timer, radio box (Ryder or Timi), boss calm bar
-  save.js            Unlocked levels, records, last pup (sessionStorage + game version)
+  save.js            Unlocked levels and records per pup, last pup (sessionStorage + game version)
 ```
 
-Every file starts with a header comment. Every function has a short comment.
+Every file starts with a header comment (purpose, public API, how it is used).
+Every function has a `/** … */` comment. The full developer guide is in [ARCHITECTURE.md](ARCHITECTURE.md).
 
 ## 4. Phases
 
@@ -118,7 +121,7 @@ Every file starts with a header comment. Every function has a short comment.
       (net, water, dino call). Rubble's wrecking ball catches him at once. Boss bar at the bottom of the screen.
 - [x] Ending: mama Spinosaurus walks in and all eggs fly back to her. Win screen with Ryder: „Браво, кученца!“
 
-### Phase 7 – Polish and release
+### Phase 7 – Polish and release (in progress)
 - [x] Pause menu (P or Esc): Continue, How to play, Exit. The game also pauses when the window loses focus.
 - [x] "How to play" screen: from the main menu (H or the button) and from the pause menu.
 - [ ] Balance speeds, jumps and difficulty.
@@ -126,6 +129,9 @@ Every file starts with a header comment. Every function has a short comment.
 - [x] GitHub Pages is on: https://plamsysk.github.io/PawPatrolDinoGame/
 - [ ] Sound and music (later, optional).
 - [x] Touch controls for phones and tablets (js/touch.js): big buttons in two columns beside the game, several fingers at once, "ЗАВЪРТИ ТЕЛЕФОНА" in portrait.
+- [x] Every pup keeps its own progress (unlocked levels and records).
+- [x] Text drawn 5% taller for easier reading (`TEXT_STRETCH_Y`).
+- [x] Developer guide (docs/ARCHITECTURE.md) and thorough code comments.
 
 ## 5. Gameplay rules
 
@@ -139,26 +145,13 @@ Every file starts with a header comment. Every function has a short comment.
 
 ## 6. Images
 
-### Ready
-| File | Used for |
-|------|----------|
-| characters/marshall.png, chase.png, rubble.png, skye.png, rex.png | Playable heroes (pups only) |
-| helpers/ryder.png, timi.png, glachka.png, triceratops.png | Helpers |
-| helpers/baby-trex.png | Lost baby dino |
-| helpers/triceratops.png | Friendly checkpoint |
-| backgrounds/menu.jpg | Main menu |
+All images and their rules are listed in [images/README.md](../images/README.md).
 
-All sprites are 256×256, transparent, facing right.
-Original 1024 px images stay in `images/` as a backup.
-
-### Still needed (placeholders drawn in code until then)
-| File | Size | Priority |
-|------|------|----------|
-| enemies/spinosaurus.png | 512×512 | High |
-| enemies/humdinger.png | 256×256 | High |
-| backgrounds/level1.png … level5.png | 1344×756, empty landscape | High |
-| items/egg.png | 64×64 | Low (drawn in code) |
-| tiles, other items | 64×64 | Low (drawn in code) |
+- Ready: the 5 pups, Ryder, Timi, Glachka, the triceratops, the 3 baby dinos,
+  Humdinger, the Spinosaurus and the main menu picture.
+- Drawn in code (no image files): tiles, coins, eggs, the badge, level backgrounds
+  (each level theme draws its own sky, hills and sun), effects.
+- All sprites are 256×256, transparent, facing right. The originals stay in `images/` as a backup.
 
 ## 7. Git workflow
 

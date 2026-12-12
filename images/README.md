@@ -38,25 +38,22 @@ spinosaurus.png (1238×800, facing left) is the original of the Spinosaurus; the
 turned into simple pixel art (fewer colors, dark outline) so they match the other sprites.
 The game uses the 256 px copies in the subfolders.
 
-## Still needed ✘
+## Drawn in code (no files needed)
 
-| File | Size | Description |
-|------|------|-------------|
-| backgrounds/level1.png | 1344×756 | Плажът – beach |
-| backgrounds/level2.png | 1344×756 | Джунглата – jungle |
-| backgrounds/level3.png | 1344×756 | Пещерите – caves |
-| backgrounds/level4.png | 1344×756 | Вулканът – volcano |
-| backgrounds/level5.png | 1344×756 | Humdinger arena (volcano top / his camp) |
+These are drawn by the game itself, so no image files are needed:
 
-## Optional (drawn in code if missing)
+- **Tiles** (ground, stone, cracked rock, lava, water, thorns, paw blocks, gate) – `js/tiles.js`.
+- **Items** (paw coin, egg, badge, heart icons) – `js/entities/items.js`.
+- **Level backgrounds** – every level theme (`beach`, `jungle`, `cave`, `volcano`, `sunset`)
+  draws its own sky, hills, sea or cave walls in `js/screens/game.js` (drawBeach, drawJungle, drawCave, drawVolcano, drawSunset).
+- **Effects** (water, net, dino-call wave, mud, stars) – `js/effects.js` and the entity files.
 
-| File | Size | Description |
-|------|------|-------------|
-| tiles/ground.png | 64×64 | Grass ground |
-| tiles/stone.png | 64×64 | Stone block |
-| tiles/cracked-rock.png | 64×64 | Cracked rock (breakable) |
-| tiles/lava.png | 64×64 | Lava pool |
-| tiles/paw-block.png | 64×64 | Paw bonus block |
-| items/coin.png | 64×64 | Paw coin |
-| items/egg.png | 64×64 | Dino egg |
-| items/badge.png | 64×64 | PAW Patrol badge (shield) |
+The empty folders `items/`, `tiles/` and `ui/` are kept for future pictures.
+
+## How to add a new image
+
+1. Save it in the right subfolder (rules above).
+2. Register it in `js/assets.js` (`name: 'images/folder/file.png'`).
+3. Draw it with `Game.assets.drawImage(ctx, name, x, y, w, h, flip)`.
+   If the file is missing, the game draws a placeholder instead.
+4. Raise `?v=N` in `index.html` so browsers load the new picture.

@@ -100,7 +100,7 @@ Hold the phone sideways (landscape).
 ## Features / Функции
 
 - Retro pixel‑art look and retro font.
-- Main menu, hero selection, mission screen, pause, win and game‑over screens.
+- Main menu, hero selection, mission screen, pause menu, „Как се играе“ page, win and game‑over screens.
 - HUD: hero, lives, coins, eggs, level, timer.
 - Paw blocks – hit them from below to get a coin, an egg or a badge.
 - **Глъчка** gives hints when you walk up to her.
@@ -112,6 +112,7 @@ Hold the phone sideways (landscape).
 - Progress (unlocked levels, records, last pup) is kept only while the browser tab is open.
 - Every pup has its own progress: a level unlocked with Чейс is still locked for Маршал.
   It is cleaned up when the tab or browser is closed, when the cache is cleared and when the game is updated.
+- Touch controls for phones and tablets (big buttons beside the game).
 - No sound for now (planned for later).
 
 ## How to run / Стартиране
@@ -127,9 +128,11 @@ css/style.css              Page styles
 js/                        Game code (plain JavaScript, no build tools)
 images/                    Game images (see images/README.md)
 docs/DEVELOPMENT_PLAN.md   Development plan and progress
+docs/ARCHITECTURE.md       Developer guide (architecture, level format, testing)
 ```
 
 ## Documentation
 
+- [Developer guide](docs/ARCHITECTURE.md) – how the code works and how to extend it
 - [Development plan](docs/DEVELOPMENT_PLAN.md)
 - [Images guide](images/README.md)
