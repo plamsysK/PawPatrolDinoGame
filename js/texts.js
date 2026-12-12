@@ -83,5 +83,24 @@ Game.texts = {
   gateClosed: 'ТИМИ: Портата е затворена. Още яйца: ',
   bossStart: 'Внимавай, тя е много ядосана! Когато се замае, скочи на гърба ѝ!',
   bossCalm: 'Тя не е лоша! Хъмдингър ѝ открадна яйцата - затова беше ядосана. Да го хванем!',
-  calmPlus: 'СПОКОЙНО!'
+  calmPlus: 'СПОКОЙНО!',
+
+  // Level 5 and Humdinger (Phase 6). Level 5 replaces some texts above with its own (see level5.js "texts").
+  chaseLines: [
+    'Ха-ха! Не можеш да ме хванеш!',
+    'Опа! Изпуснах едно яйце!',
+    'Тези яйца са мои! Хъмдингър винаги печели!',
+    'Чао-чао, кученце!',
+    'Хайде в моята арена!'
+  ],
+  humdingerOops: 'ОПА!',
+  humdingerBossLine: 'Ха-ха! Пази се от калта ми!',
+  humdingerTired: 'УФ!',
+  humdingerCaught: 'Добре, добре! Ще върна яйцата!',
+
+  // Win screen (after level 5)
+  winTitle: 'БРАВО, КУЧЕНЦА!',
+  winText: 'Хъмдингър е хванат и всички яйца са при мама Спинозавър. Дино островът е спасен!',
+  winScore: 'ТОЧКИ:',
+  winHint: 'ENTER - КЪМ МЕНЮТО   ESC - НИВАТА'
 };

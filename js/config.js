@@ -67,7 +67,19 @@ Game.config = {
   FIRE_DOUSED_TIME: 4,   // seconds a fire jet stays out after Marshall's water
   BOSS_CALM_MAX: 5,      // hearts to calm the Spinosaurus
   BOSS_SAFE_TIME: 1.0,   // seconds after a calming hit when the next one does not count
-  BOSS_END_TIME: 5,      // seconds of Timi's talk after she calms down
+  BOSS_END_TIME: 5,      // seconds of Timi's talk after she calms down (a level can set endTime)
+
+  // ---- Level 5 and Humdinger (Phase 6) ----
+  CHASE_NEAR: 240,           // the chase: Humdinger runs on when the pup is this close (px)
+  CHASE_SPEED: 300,          // his running speed (px/s)
+  CHASE_LAUGH_TIME: 1.4,     // seconds he laughs before running on
+  HUMDINGER_HITS: 5,         // catches needed to win
+  HUMDINGER_THROWS: 2,       // mud balls he throws from every perch
+  HUMDINGER_HOP_TIME: 0.8,   // seconds of one hop between platforms
+  HUMDINGER_REST_EVERY: 2,   // every 2nd hop he goes down to the ground to rest
+  HUMDINGER_TIRED_TIME: 3,   // seconds he rests on the ground (jump on him!)
+  HUMDINGER_DIZZY_TIME: 2.5, // seconds he stays dizzy after a net, water or dino call
+  MUD_GRAVITY: 900,          // gravity of his mud balls (px/s²)
 
   // Length of the fade between screens (seconds).
   FADE_TIME: 0.3,

@@ -72,7 +72,10 @@ The pup calms the grumpy Spinosaurus and finally catches Humdinger to bring ever
 - **Спинозавърът** – the big grumpy Spinosaurus. Boss of level 4. She stomps, charges and swipes her tail.
   When she bumps into the wall (or Маршал, Чейс or Рекс hits her with an ability) she gets dizzy:
   jump on her back to fill a heart. Ръбъл's wrecking ball fills a heart at once. 5 hearts calm her down.
-- **Кмет Хъмдингър** – steals the eggs. The ultimate boss in level 5.
+- **Кмет Хъмдингър** – steals the eggs. In level 5 he runs away with a bag of eggs and drops some on the way.
+  In his arena (the final boss) he hops between platforms and throws mud balls – hide under the platforms!
+  Every few hops he gets tired and sits down: jump on him. Чейс, Маршал and Рекс make him dizzy with
+  their abilities; Ръбъл's wrecking ball catches him at once. 5 catches and he gives the eggs back.
 
 > No robots in the game. The game is child‑friendly: no one gets hurt.
 > The Spinosaurus calms down and Humdinger is caught.
@@ -86,7 +89,7 @@ The pup calms the grumpy Spinosaurus and finally catches Humdinger to bring ever
 | 2 | **Джунглата** | Gather 15 eggs, rescue the baby compsognathus; Humdinger is seen stealing eggs | Thorn bushes, moving platforms |
 | 3 | **Пещерите** | Gather 15 hidden eggs, rescue the baby stegosaurus | Dark caves, falling rocks |
 | 4 | **Вулканът** | Gather 12 eggs to open the gate, then calm the grumpy Spinosaurus | Lava pools, fire jets, the boss |
-| 5 | **Хъмдингър** | Chase and catch Humdinger, get all eggs back | Lava, his egg‑bag tricks |
+| 5 | **Долината** | Chase Humdinger, gather 10 eggs (he drops some while running), then catch him in his arena | Lava, fire jets, thorn bushes, mud balls, the final boss |
 
 ## Features / Функции
 
@@ -99,7 +102,7 @@ The pup calms the grumpy Spinosaurus and finally catches Humdinger to bring ever
 - **Level select** with the best score (record) of every level.
 - **PAW Patrol badge** – a shield that saves you from one hit.
 - Checkpoints at the Triceratops.
-- Two boss fights: the Spinosaurus (level 4, done) and Humdinger (level 5).
+- Two boss fights: the Spinosaurus (level 4) and Humdinger (level 5). After level 5 the win screen celebrates with Ryder and all pups.
 - Progress (unlocked levels, records, last pup) is kept only while the browser tab is open.
   It is cleaned up when the tab or browser is closed, when the cache is cleared and when the game is updated.
 - No sound for now (planned for later).

@@ -40,23 +40,23 @@ js/
   entities/
     hazards.js       Moving platforms, falling rocks, fire jets (thorns/lava/water are map blocks)
     items.js         Paw coin, egg, badge (items + icons)
-    helpers.js       Triceratops checkpoint, baby dino, Timi finish, end sign, Glachka hints, Humdinger scene
+    helpers.js       Triceratops checkpoint, baby dino, Timi finish, end sign, Glachka hints, Humdinger scene, mama Spinosaurus
     boss.js          Boss 1: the grumpy Spinosaurus (level 4)
-    humdinger.js     Boss 2 – final boss (level 5)
+    humdinger.js     Humdinger: the chase (runs away, drops eggs) and boss 2 – final boss (level 5)
   levels/
     test.js          Training level (after choosing a pup; leads to level 1)
     level1.js        Level 1 Плажът (done)
     level2.js        Level 2 Джунглата (done)
     level3.js        Level 3 Пещерите (done)
     level4.js        Level 4 Вулканът + Spinosaurus arena (done)
-    level5.js        Text map + mission settings (Phase 6)
+    level5.js        Level 5 Долината: chase + Humdinger arena (done)
   screens/
     menu.js          Main menu (uses backgrounds/menu.jpg)
     select.js        Hero selection (5 cards with stats)
     mission.js       Ryder gives the mission (before every level)
     levels.js        Level select (unlocked levels + records)
     game.js          Gameplay: lives, timer, dangers, mission check, complete / game over panels
-    pause.js, win.js, gameover.js
+    win.js           Win screen after level 5 (Ryder, all pups, final score)
   hud.js             Lives, coins, eggs, level, timer, radio box (Ryder or Timi), boss calm bar
   save.js            Unlocked levels, records, last pup (sessionStorage + game version)
 ```
@@ -110,11 +110,12 @@ Every file starts with a header comment. Every function has a short comment.
       Water, net and dino call make her dizzy.
 - [x] Ending: she calms down; Timi explains Humdinger took her eggs (+1000 points).
 
-### Phase 6 – Level 5 and Humdinger (final boss)
-- [ ] Chase section: Humdinger runs away with an egg bag and drops eggs.
-- [ ] Boss arena: he jumps between platforms and throws mud balls.
-- [ ] 5 hits to catch him; Chase's net and Rex's dino call stun him.
-- [ ] Ending: all eggs go back to the Spinosaurus. Win screen with Ryder: „Браво, кученца!“
+### Phase 6 – Level 5 and Humdinger (final boss) ✔ done
+- [x] Chase section: Humdinger runs away with an egg bag and drops eggs (he waits until the pup comes close).
+- [x] Boss arena: he hops between 3 platforms and throws mud balls (high lobs; hide under the platforms).
+- [x] 5 catches: jump on him when he is tired (every 2nd hop he rests on the ground) or dizzy
+      (net, water, dino call). Rubble's wrecking ball catches him at once. Boss bar at the bottom of the screen.
+- [x] Ending: mama Spinosaurus walks in and all eggs fly back to her. Win screen with Ryder: „Браво, кученца!“
 
 ### Phase 7 – Polish and release
 - [ ] Pause menu, "How to play" screen.

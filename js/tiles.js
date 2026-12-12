@@ -25,9 +25,9 @@
       E  end sign „КРАЙ“ (training level)
       G  Glachka with a hint (texts in the level's hints list, left to right)
       K  falling rock hanging from the ceiling
-      H  Mayor Humdinger (short scene, level 2)
+      H  Mayor Humdinger (short scene in level 2; in level 5 he runs away with the eggs – the level's chase)
       J  fire jet: a vent in the ground that shoots fire up now and then (stays a solid block)
-      Z  the grumpy Spinosaurus (boss, level 4; her arena is set in the level's arena)
+      Z  the boss: the grumpy Spinosaurus (level 4) or Humdinger (level 5); the arena is set in the level's arena
       D  boss gate: a solid stone gate that opens when all eggs are gathered
     Moving platforms are listed in the level's movers list (see js/entities/hazards.js).
 
@@ -83,6 +83,8 @@ Game.Level = (function () {
       }
       this.grid.push(row);
     }
+    // level 5: eggs that Humdinger drops during the chase count too
+    if (def.chase) this.totalEggs += def.chase.drops.length;
   }
 
   /** Returns the map character at (col,row). Sides count as walls, below as air. */

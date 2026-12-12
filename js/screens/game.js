@@ -9,6 +9,9 @@
    - moving platforms, falling rocks, Glachka's hints, the Humdinger scene,
    - saving records and unlocking the next level (js/save.js).
    - the volcano (level 4): fire jets, the egg gate and the Spinosaurus boss fight.
+   - the valley (level 5): the Humdinger chase, the Humdinger boss fight, mama Spinosaurus
+     gets her eggs back, then the win screen (js/screens/win.js).
+     Both bosses share the same functions (see js/entities/boss.js and humdinger.js).
 
   Opened with: Game.changeScreen('game', { level: 'level1' })
   Lives, coins and score live in Game.session (they carry over between levels).
@@ -36,14 +39,16 @@ Game.screens.game = (function () {
     hints: [],           // Glachka with her hints
     humdinger: null,     // Humdinger for the short scene (level 2)
     fires: [],           // fire jets (volcano)
-    boss: null,          // the Spinosaurus (level 4)
+    boss: null,          // the boss: Spinosaurus (level 4) or Humdinger (level 5)
+    runner: null,        // Humdinger running away with the eggs (level 5 chase)
+    mama: null,          // mama Spinosaurus at the level 5 ending
     /** Adds an effect (particle, water drop, net, wave...). */
     addEffect(effect) {
       if (this.effects.length < MAX_EFFECTS) this.effects.push(effect);
     },
     /**
      * An ability (water drop, net, dino call) reached point (x, y) with radius r.
-     * Water puts out fire jets; every ability makes the Spinosaurus dizzy.
+     * Water puts out fire jets; every ability makes the boss dizzy.
      * Returns true if it hit something (then a water drop disappears).
      */
     abilityHit(type, x, y, r) {
@@ -100,6 +105,11 @@ Game.screens.game = (function () {
   function fillText(text) {
     return text.replace('{hero}', Game.session.hero.name).replace(/\{eggs\}/g, world.level.totalEggs)
       .replace(/\{baby\}/g, def.babyName || 'бебето');
+  }
+
+  /** A game text; a level can replace it with its own (def.texts, e.g. Humdinger texts in level 5). */
+  function levelText(key) {
+    return (def.texts && def.texts[key]) || Game.texts[key];
   }
 
   function showMessage(text, seconds) {
@@ -356,20 +366,25 @@ Game.screens.game = (function () {
     if (!level.hasClosedGate() || bossFight) return;
     if (eggs >= level.totalEggs) {
       level.openGate();
-      showRadio(Game.texts.gateOpen);
+      showRadio(levelText('gateOpen'));
       const gx = level.gateCol() * C.TILE + C.TILE / 2;
       Game.effects.burst(world, gx, world.boss.footY - 70, '#ffd23f', 30, { speed: 260 });
       return;
     }
     const p = world.player;
     const atGate = p.x + p.w >= level.gateCol() * C.TILE - 6;
-    if (atGate && !gateTalking) showMessage(Game.texts.gateClosed + (level.totalEggs - eggs), 2.5);
+    if (atGate && !gateTalking) showMessage(levelText('gateClosed') + (level.totalEggs - eggs), 2.5);
     gateTalking = atGate;
   }
 
+  /** Who talks in the radio during the boss fight: Timi (Spinosaurus) or Ryder (Humdinger). */
+  function bossSpeaker() {
+    return def.boss === 'humdinger' ? null : 'timi';
+  }
+
   /**
-   * The Spinosaurus fight: starts when the hero walks into the arena (the gate closes behind),
-   * then checks her body, her shockwaves and her tail against the hero.
+   * The boss fight: starts when the hero walks into the arena (the gate closes behind),
+   * then checks the boss body and its dangers (shockwaves, tail, mud balls) against the hero.
    * Returns true if the hero was hurt.
    */
   function updateBoss(dt) {
@@ -384,7 +399,7 @@ Game.screens.game = (function () {
         world.level.closeGate();
         respawnPoint = { x: def.arena.from * C.TILE, y: (world.level.rows - 3) * C.TILE };
         b.wake();
-        showRadio(Game.texts.bossStart, 'timi');
+        showRadio(levelText('bossStart'), bossSpeaker());
       }
       b.update(dt, world);
       return false;
@@ -393,7 +408,7 @@ Game.screens.game = (function () {
     b.update(dt, world);
     if (!b.isActive()) return false;
 
-    // Rubble's wrecking ball hits her really hard: one heart, and the ball bounces back.
+    // Rubble's wrecking ball hits really hard: one hit, and the ball bounces back.
     if (p.rolling > 0 && overlaps(p, b)) {
       if (b.calmHit(p.x + p.w / 2)) onCalmHit();
       p.stopRoll(world, true);
@@ -403,32 +418,55 @@ Game.screens.game = (function () {
     if (overlaps(p, b)) {
       const falling = p.vy > 0 && p.y + p.h - b.y < 30;
       if (falling) {
-        // Landed on her back: a calming hit when she is dizzy, otherwise just a bounce.
+        // Landed on top: a hit when the boss is dizzy (or Humdinger is tired), otherwise just a bounce.
         p.vy = -p.jumpSpeed * 0.85;
-        if (b.state === 'dizzy' && b.calmHit(p.x + p.w / 2)) onCalmHit();
+        if (b.isStunned() && b.calmHit(p.x + p.w / 2)) onCalmHit();
         return false;
       }
       if (b.isHarmful() && p.invincible <= 0) return true;
     }
 
     if (p.invincible > 0) return false;
-    const tail = b.tailBox();
-    if (tail && overlaps(p, tail)) return true;
-    return b.waveBoxes().some((w) => overlaps(p, w));
+    return b.dangerBoxes().some((box) => overlaps(p, box));
   }
 
-  /** One heart of the calm bar is filled. When all are full, Timi explains. */
+  /**
+   * One icon of the boss bar is filled. When all are full the ending starts:
+   * Timi explains (level 4), or mama Spinosaurus comes for her eggs (level 5).
+   */
   function onCalmHit() {
     const b = world.boss;
     const x = b.x + b.w / 2;
-    floatText(x, b.y - 40, Game.texts.calmPlus, '#ff8fb0');
+    floatText(x, b.y - 40, levelText('calmPlus'), '#ff8fb0');
     Game.effects.burst(world, x, b.y, '#ff8fb0', 16, { speed: 200 });
     if (world.timi) world.timi.happy = 1.2;
     if (b.isCalm()) {
+      const endTime = def.endTime || C.BOSS_END_TIME;
       mode = 'bossEnd';
-      bossEndTimer = C.BOSS_END_TIME;
+      bossEndTimer = endTime;
       message = null;
-      showRadio(Game.texts.bossCalm, 'timi', C.BOSS_END_TIME);
+      showRadio(levelText('bossCalm'), bossSpeaker(), endTime);
+      if (def.boss === 'humdinger') {
+        // mama Spinosaurus walks in from the right side of the arena
+        const t = C.TILE;
+        world.mama = new Game.helpers.SpinoMom(world.level.width + 150, (def.arena.to - 3) * t, def.arena.groundRow * t);
+      }
+    }
+  }
+
+  /** Level 5 ending: when mama Spinosaurus arrives, every egg flies from Humdinger's bag to her. */
+  function updateMama(dt) {
+    const mama = world.mama;
+    if (!mama) return;
+    const wasHere = mama.arrived;
+    mama.update(dt);
+    if (mama.arrived && !wasHere) {
+      const b = world.boss;
+      const fromX = b.x + b.w / 2;
+      const fromY = b.y + 30;
+      for (let i = 0; i < world.level.totalEggs; i++) {
+        world.addEffect(new Game.effects.EggFly(fromX, fromY, mama.footX - 40 + (i % 5) * 18, mama.footY - 20, i * 0.15));
+      }
     }
   }
 
@@ -537,6 +575,24 @@ Game.screens.game = (function () {
     drawClouds(ctx);
     drawHills(ctx, camera.x * 0.3, 400, 110, 320, '#8fbf7a');
     drawHills(ctx, camera.x * 0.5, 440, 70, 220, '#5e9e4e');
+  }
+
+  /** Valley at sunset (level 5): orange-pink sky, a big low sun, purple and green hills. */
+  function drawSunset(ctx) {
+    const sky = ctx.createLinearGradient(0, 0, 0, C.HEIGHT);
+    sky.addColorStop(0, '#5b3e9e');
+    sky.addColorStop(0.5, '#f08a5d');
+    sky.addColorStop(1, '#ffd38a');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0, 0, C.WIDTH, C.HEIGHT);
+    // the setting sun (moves very slowly)
+    ctx.fillStyle = '#ffe680';
+    ctx.beginPath();
+    ctx.arc(640 - camera.x * 0.03, 330, 70, 0, Math.PI * 2);
+    ctx.fill();
+    drawClouds(ctx);
+    drawHills(ctx, camera.x * 0.3, 410, 120, 340, '#8a5a8f');
+    drawHills(ctx, camera.x * 0.5, 450, 70, 230, '#4f8a4a');
   }
 
   /** Cave background: dark rock walls, stalactites and glowing crystals (parallax). */
@@ -676,7 +732,7 @@ Game.screens.game = (function () {
     const rows = [
       [Game.texts.completeEggs, s.eggs + ' x ' + C.SCORE.egg],
       [Game.texts.completeCoins, s.coins + ' x ' + C.SCORE.coin],
-      [def.boss ? Game.texts.completeBoss : Game.texts.completeBaby, '+' + s.baby],
+      [def.boss ? levelText('completeBoss') : Game.texts.completeBaby, '+' + s.baby],
       [Game.texts.completeTime, '+' + s.timeBonus],
       [Game.texts.completeTotal, String(s.total)]
     ];
@@ -690,7 +746,7 @@ Game.screens.game = (function () {
       Game.draw.text(ctx, Game.texts.newRecord, C.WIDTH / 2, py + ph - 84,
         { size: 8, align: 'center', color: '#7ad957' });
     }
-    if (!hasNextLevel()) {
+    if (!hasNextLevel() && !def.final) {
       Game.draw.text(ctx, Game.texts.comingSoon, C.WIDTH / 2, py + ph - 60,
         { size: 8, align: 'center', color: '#7fb2ff' });
     }
@@ -738,6 +794,8 @@ Game.screens.game = (function () {
       world.humdinger = null;
       world.fires = [];
       world.boss = null;
+      world.runner = null;
+      world.mama = null;
       world.movers = (def.movers || []).map((m) => new Game.hazards.MovingPlatform(m, world.level.theme));
 
       // Create the things placed on the map.
@@ -754,9 +812,13 @@ Game.screens.game = (function () {
         else if (s.type === 'timi') world.timi = new Game.helpers.Timi(s.col, s.row);
         else if (s.type === 'sign') world.sign = new Game.helpers.EndSign(s.col, s.row);
         else if (s.type === 'rock') world.rocks.push(new Game.hazards.FallingRock(s.col, s.row));
+        else if (s.type === 'humdinger' && def.chase) world.runner = new Game.humdinger.Runner(s.col, s.row, def.chase);
         else if (s.type === 'humdinger') world.humdinger = new Game.helpers.Humdinger(s.col, s.row);
         else if (s.type === 'fire') world.fires.push(new Game.hazards.FireJet(s.col, s.row));
-        else if (s.type === 'boss') world.boss = new Game.boss.Spinosaurus(s.col, s.row, def.arena);
+        else if (s.type === 'boss' && def.boss === 'humdinger') {
+          // hidden while he is still running away with the eggs (the chase)
+          world.boss = new Game.humdinger.Boss(s.col, s.row, def.arena, !!def.chase);
+        } else if (s.type === 'boss') world.boss = new Game.boss.Spinosaurus(s.col, s.row, def.arena);
       });
 
       levelStartScore = Game.session.score;
@@ -790,6 +852,7 @@ Game.screens.game = (function () {
         world.timi.update(dt);
         if (input.wasPressed('confirm') || input.wasPressed('jump')) {
           if (hasNextLevel()) Game.changeScreen('mission', { level: def.next });
+          else if (def.final) Game.changeScreen('win');   // the whole game is done!
           else Game.changeScreen('levels');
         } else if (input.wasPressed('back')) {
           Game.backFromLevel();   // one step back
@@ -823,10 +886,12 @@ Game.screens.game = (function () {
       }
 
       if (mode === 'bossEnd') {
-        // The Spinosaurus is calm. Timi talks, the hero can walk around, then the mission is complete.
+        // The boss is calm (or caught). Timi or Ryder talks, the hero can walk around,
+        // then the mission is complete.
         world.player.update(dt, world);
         world.boss.update(dt, world);
         if (world.timi) world.timi.update(dt);
+        updateMama(dt);
         camera.follow(cameraTarget(), world.level, dt, false);
         bossEndTimer -= dt;
         if (radio && (radio.time -= dt) <= 0) radio = null;
@@ -887,6 +952,13 @@ Game.screens.game = (function () {
       // Glachka's hints
       world.hints.forEach((g) => g.update(dt, p));
 
+      // Level 5 chase: Humdinger runs away; when he reaches the arena, the boss shows up there.
+      const runner = world.runner;
+      if (runner && !runner.isGone()) {
+        runner.update(dt, world);
+        if (runner.isGone()) world.boss.appear();
+      }
+
       // Falling rocks
       let hitByRock = false;
       world.rocks.forEach((rock) => {
@@ -899,7 +971,7 @@ Game.screens.game = (function () {
         }
       });
 
-      // Volcano: fire jets, the egg gate and the Spinosaurus
+      // Fire jets, the egg gate and the boss (levels 4 and 5)
       const burned = updateFires(dt);
       let bossHurt = false;
       if (world.boss) {
@@ -925,6 +997,7 @@ Game.screens.game = (function () {
       if (world.level.theme === 'beach') drawBeach(ctx);
       else if (world.level.theme === 'cave') drawCave(ctx);
       else if (world.level.theme === 'volcano') drawVolcano(ctx);
+      else if (world.level.theme === 'sunset') drawSunset(ctx);
       else drawJungle(ctx);
 
       world.level.draw(ctx, camera);
@@ -936,7 +1009,9 @@ Game.screens.game = (function () {
       world.checkpoints.forEach((cp) => cp.draw(ctx, camera));
       world.items.forEach((item) => item.draw(ctx, camera));
       if (world.baby) world.baby.draw(ctx, camera);
+      if (world.mama) world.mama.draw(ctx, camera);
       if (world.boss) world.boss.draw(ctx, camera);
+      if (world.runner) world.runner.draw(ctx, camera);
       if (mode !== 'gameover') world.player.draw(ctx, camera);
       world.effects.forEach((e) => e.draw(ctx, camera));
       world.rocks.forEach((r) => r.draw(ctx, camera));
@@ -955,7 +1030,7 @@ Game.screens.game = (function () {
         timeLeft,
         radio: (mode === 'play' || mode === 'bossEnd') && radio ? radio.text : null,
         radioSpeaker,
-        boss: bossFight ? { calm: world.boss.calm, max: C.BOSS_CALM_MAX } : null
+        boss: bossFight ? { calm: world.boss.calm, max: world.boss.max, name: levelText('bossName'), icon: def.bossIcon } : null
       });
       if (mode === 'play' || mode === 'trainingDone') drawMessage(ctx);
       if (mode === 'complete') drawComplete(ctx);

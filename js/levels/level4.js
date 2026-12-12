@@ -23,7 +23,7 @@ Game.levels.level4 = {
   theme: 'volcano',
   boss: 'spinosaurus',
   arena: { from: 119, to: 134 },   // free columns of the boss arena (between the gate and the low wall)
-  next: 'level5',   // level 5 is added in Phase 6
+  next: 'level5',
   mission: '{hero}, вулканът се събуди! Събери всички {eggs} яйца - те отварят портата. ' +
            'Зад нея чака една много ядосана майка Спинозавър. Успокой я!',
   radio: 'Събери {eggs} яйца - те отварят портата към Спинозавъра!',

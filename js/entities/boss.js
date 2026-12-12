@@ -52,7 +52,8 @@ Game.boss = (function () {
     this.state = 'sleep';        // sleep | idle | stomp | roar | charge | swipe | dizzy | hurt | calm
     this.timer = 0;
     this.time = 0;               // for animations
-    this.calm = 0;               // hearts filled (0..BOSS_CALM_MAX)
+    this.calm = 0;               // hearts filled (0..max)
+    this.max = Game.config.BOSS_CALM_MAX;   // hearts needed (the HUD reads it)
     this.waves = [];             // stomp shockwaves { x, dir }
     this.lift = 0;               // how high she rears up for a stomp (px)
     this.moveCount = 0;          // used to take turns between stomp and charge
@@ -100,6 +101,19 @@ Game.boss = (function () {
     return this.waves.map((wv) => ({ x: wv.x - 18, y: this.footY - 30, w: 36, h: 30 }));
   };
 
+  /** Every danger box besides her body: the shockwaves and the tail swipe (shared boss interface). */
+  Spinosaurus.prototype.dangerBoxes = function () {
+    const boxes = this.waveBoxes();
+    const tail = this.tailBox();
+    if (tail) boxes.push(tail);
+    return boxes;
+  };
+
+  /** True while landing on her back counts as a calming hit (she is dizzy). */
+  Spinosaurus.prototype.isStunned = function () {
+    return this.state === 'dizzy';
+  };
+
   /** Ability hit (water, net, dino call): she gets dizzy. Returns true if she was hit. */
   Spinosaurus.prototype.stun = function () {
     if (!this.isActive() || this.state === 'hurt') return false;
@@ -112,7 +126,7 @@ Game.boss = (function () {
     if (!this.isActive() || this.state === 'hurt') return false;
     this.calm += 1;
     this.waves = [];
-    if (this.calm >= Game.config.BOSS_CALM_MAX) {
+    if (this.calm >= this.max) {
       this.setState('calm');
       this.happy = 99;
       return true;
@@ -296,5 +310,6 @@ Game.boss = (function () {
     ctx.fill();
   }
 
-  return { Spinosaurus };
+  // drawStar is shared with Humdinger (js/entities/humdinger.js)
+  return { Spinosaurus, drawStar };
 })();

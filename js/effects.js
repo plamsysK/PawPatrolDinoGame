@@ -7,6 +7,7 @@
     DinoCall  - Rex's dino call; a growing wave that breaks cracked rocks and makes the Spinosaurus dizzy
     FloatText - short text like "+10" that floats up
     ItemPop   - a coin/egg/badge jumping out of a paw block
+    EggFly    - an egg flying back to mama Spinosaurus (level 5 ending)
 
   Every effect has:
     update(dt, world) -> returns false when the effect is finished
@@ -260,5 +261,38 @@ Game.effects = (function () {
     ctx.restore();
   };
 
-  return { Particle, WaterDrop, Net, DinoCall, FloatText, ItemPop, burst };
+  // ---------- Egg flying home (level 5 ending) ----------
+
+  /**
+   * An egg that flies in an arc from (x0,y0) to (x1,y1) after "delay" seconds
+   * (Humdinger's bag -> mama Spinosaurus). A little sparkle when it lands.
+   */
+  function EggFly(x0, y0, x1, y1, delay) {
+    this.x0 = x0; this.y0 = y0;
+    this.x1 = x1; this.y1 = y1;
+    this.delay = delay || 0;
+    this.k = 0;     // 0..1 progress of the flight
+  }
+
+  EggFly.prototype.update = function (dt, world) {
+    if (this.delay > 0) {
+      this.delay -= dt;
+      return true;
+    }
+    this.k += dt / 0.9;
+    if (this.k >= 1) {
+      burst(world, this.x1, this.y1, '#ffd23f', 6, { speed: 120 });
+      return false;
+    }
+    return true;
+  };
+
+  EggFly.prototype.draw = function (ctx, cam) {
+    if (this.delay > 0) return;
+    const x = this.x0 + (this.x1 - this.x0) * this.k;
+    const y = this.y0 + (this.y1 - this.y0) * this.k - Math.sin(this.k * Math.PI) * 140;
+    Game.items.drawIcon(ctx, 'egg', x - cam.x, y - cam.y, 24);
+  };
+
+  return { Particle, WaterDrop, Net, DinoCall, FloatText, ItemPop, EggFly, burst };
 })();

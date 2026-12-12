@@ -5,7 +5,7 @@
     middle - level number and time left
     right  - special ability and its charge/recharge bar
   Plus the radio box with short messages (Ryder, or Timi in the boss fight)
-  and the boss calm bar with hearts (level 4).
+  and the boss bar (hearts for the Spinosaurus in level 4, badges for Humdinger in level 5).
 */
 
 Game.hud = (function () {
@@ -72,19 +72,20 @@ Game.hud = (function () {
   }
 
   /**
-   * Boss calm bar: the boss name and BOSS_CALM_MAX hearts (filled = calmer).
-   * boss = { calm, max }. Shown under the radio box when it is open.
+   * Boss bar: the boss name and one icon per hit (filled = done).
+   * boss = { calm, max, name, icon }: hearts calm the Spinosaurus, badges catch Humdinger.
+   * Shown at the bottom of the screen, so it never hides the boss or the radio box.
    */
   function drawBossBar(ctx, boss, y) {
     const C = Game.config;
     const w = 330, h = 44, x = (C.WIDTH - w) / 2;
     Game.draw.panel(ctx, x, y, w, h, 'rgba(0,0,0,0.55)', '#ff7b1c', 3, 8);
-    Game.draw.text(ctx, Game.texts.bossName, x + 14, y + h / 2, { size: 8, baseline: 'middle', color: C.COLORS.yellow });
+    Game.draw.text(ctx, boss.name, x + 14, y + h / 2, { size: 8, baseline: 'middle', color: C.COLORS.yellow });
     for (let i = 0; i < boss.max; i++) {
       const hx = x + 160 + i * 34;
       ctx.save();
-      if (i >= boss.calm) ctx.globalAlpha = 0.25;   // empty heart = still angry
-      Game.items.drawIcon(ctx, 'heart', hx, y + h / 2, 22);
+      if (i >= boss.calm) ctx.globalAlpha = 0.25;   // empty icon = still to do
+      Game.items.drawIcon(ctx, boss.icon || 'heart', hx, y + h / 2, 22);
       ctx.restore();
     }
   }
@@ -116,14 +117,15 @@ Game.hud = (function () {
     /**
      * Draws the whole HUD.
      * s = { player, lives, coins, eggs, totalEggs, hasBadge, levelNumber, timeLeft, training,
-     *       radio, radioSpeaker ('timi' or Ryder by default), boss ({ calm, max } in a boss fight) }
+     *       radio, radioSpeaker ('timi' or Ryder by default),
+     *       boss ({ calm, max, name, icon } in a boss fight) }
      */
     draw(ctx, s) {
       drawHeroPanel(ctx, s);
       drawLevelAndTime(ctx, s);
       drawAbility(ctx, s);
       if (s.radio) drawRadio(ctx, s.radio, s.radioSpeaker);
-      if (s.boss) drawBossBar(ctx, s.boss, s.radio ? 152 : 80);
+      if (s.boss) drawBossBar(ctx, s.boss, Game.config.HEIGHT - 82);   // above the key hints
       Game.draw.text(ctx, Game.texts.gameHint, Game.config.WIDTH / 2, Game.config.HEIGHT - 20,
         { size: 8, align: 'center', outlineWidth: 2 });
     }

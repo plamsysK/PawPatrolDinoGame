@@ -7,6 +7,7 @@
     EndSign    - the „КРАЙ“ sign at the end of the training level
     Glachka    - the little red T. rex; gives hints (one or several bubbles) when the hero comes close
     Humdinger  - the mayor holding a big stolen egg (short scene in level 2)
+    SpinoMom   - the happy mama Spinosaurus who gets her eggs back (level 5 ending)
 
   All of them stand on the ground of the map block they were placed in.
   They face left, toward the hero who comes from the left.
@@ -290,5 +291,44 @@ Game.helpers = (function () {
     }
   };
 
-  return { Checkpoint, BabyDino, Timi, EndSign, Glachka, Humdinger };
+  // ---------- Mama Spinosaurus (level 5 ending) ----------
+
+  /**
+   * The happy mama Spinosaurus who comes for her eggs at the end of level 5.
+   * She walks in from fromX (right, off screen) to toX, with her feet at footY.
+   */
+  function SpinoMom(fromX, toX, footY) {
+    this.footX = fromX;
+    this.toX = toX;
+    this.footY = footY;
+    this.arrived = false;
+    this.time = 0;
+  }
+
+  SpinoMom.prototype.update = function (dt) {
+    this.time += dt;
+    if (!this.arrived) {
+      this.footX = Math.max(this.toX, this.footX - 160 * dt);
+      if (this.footX <= this.toX) this.arrived = true;
+    }
+  };
+
+  SpinoMom.prototype.draw = function (ctx, cam) {
+    const fx = this.footX - cam.x;
+    const fy = this.footY - cam.y;
+    const bob = this.arrived ? 0 : -Math.abs(Math.sin(this.time * 6)) * 6;
+    drawStanding(ctx, 'spinosaurus', fx, fy + 6 + bob, 230, true);
+    if (this.arrived) {
+      // hearts float up: she has her eggs back
+      for (let i = 0; i < 3; i++) {
+        const k = (this.time * 0.6 + i / 3) % 1;
+        ctx.save();
+        ctx.globalAlpha = 1 - k;
+        Game.items.drawIcon(ctx, 'heart', fx - 90 + i * 20, fy - 190 - k * 70, 16);
+        ctx.restore();
+      }
+    }
+  };
+
+  return { Checkpoint, BabyDino, Timi, EndSign, Glachka, Humdinger, SpinoMom };
 })();
