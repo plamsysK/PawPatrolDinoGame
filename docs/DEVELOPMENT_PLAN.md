@@ -112,7 +112,7 @@ Every file starts with a header comment. Every function has a short comment.
 
 ### Phase 6 – Level 5 and Humdinger (final boss) ✔ done
 - [x] Chase section: Humdinger runs away with an egg bag and drops eggs (he waits until the pup comes close).
-- [x] Boss arena: he hops between 3 platforms and throws mud balls (high lobs; hide under the platforms).
+- [x] Boss arena: he hops between 2 small platforms and throws mud balls (high lobs; hide under the platforms).
 - [x] 5 catches: jump on him when he is tired (every 2nd hop he rests on the ground) or dizzy
       (net, water, dino call). Rubble's wrecking ball catches him at once. Boss bar at the bottom of the screen.
 - [x] Ending: mama Spinosaurus walks in and all eggs fly back to her. Win screen with Ryder: „Браво, кученца!“
