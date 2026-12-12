@@ -79,7 +79,10 @@ Game.config = {
   HUMDINGER_REST_EVERY: 2,   // every 2nd hop he goes down to the ground to rest
   HUMDINGER_TIRED_TIME: 3,   // seconds he rests on the ground (jump on him!)
   HUMDINGER_DIZZY_TIME: 2.5, // seconds he stays dizzy after a net, water or dino call
-  MUD_GRAVITY: 900,          // gravity of his mud balls (px/s²)
+  // His mud balls fly 10% slower than at first (900 and 480): speed x 0.9, gravity x 0.81,
+  // so the arc has the same shape and takes 10% longer.
+  MUD_GRAVITY: 729,          // gravity of his mud balls (px/s²)
+  MUD_LOB_SPEED: 432,        // upward speed of a mud ball when he throws it (px/s)
 
   // Length of the fade between screens (seconds).
   FADE_TIME: 0.3,

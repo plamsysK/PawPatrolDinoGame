@@ -163,19 +163,24 @@ Game.humdinger = (function () {
 
   // ---------- Mud ball ----------
 
-  /** A mud ball thrown from (x,y) with speed (vx,vy). */
-  function MudBall(x, y, vx, vy) {
+  /**
+   * A mud ball thrown from (x,y) with speed (vx,vy).
+   * It falls through the platforms and splats only on the arena floor (floorY).
+   */
+  function MudBall(x, y, vx, vy, floorY) {
     this.x = x; this.y = y;
     this.vx = vx; this.vy = vy;
+    this.floorY = floorY;
   }
 
-  /** Moves the ball. Returns false when it splats on a block or leaves the level. */
+  /** Moves the ball. Returns false when it splats on the floor or leaves the level. */
   MudBall.prototype.update = function (dt, world) {
     this.vy += C.MUD_GRAVITY * dt;
     this.x += this.vx * dt;
     this.y += this.vy * dt;
     const level = world.level;
-    if (level.isSolid(Math.floor(this.x / T()), Math.floor(this.y / T())) || this.y > level.height) {
+    if (this.y >= this.floorY || this.x < 0 || this.x > level.width) {
+      this.y = Math.min(this.y, this.floorY);
       Game.effects.burst(world, this.x, this.y, '#6d4520', 10, { speed: 140, size: 5 });
       return false;
     }
@@ -325,8 +330,8 @@ Game.humdinger = (function () {
   };
 
   /**
-   * Throws one mud ball at the pup. It is a high lob: it goes up first, so it clears
-   * the edge of his own platform, then drops on the pup (slow enough to run away).
+   * Throws one mud ball at the pup. It is a high lob: it goes up first, then drops
+   * on the pup (slow enough to run away). It falls through the platforms.
    */
   Boss.prototype.throwMud = function (hero) {
     const G = C.MUD_GRAVITY;
@@ -334,11 +339,11 @@ Game.humdinger = (function () {
     const sy = this.fy - BODY_H + 10;
     const dx = hero.x + hero.w / 2 - sx;
     const dy = hero.y + hero.h / 2 - sy;            // > 0 when the pup is lower
-    let vy = -480;                                   // upward speed of the lob
+    let vy = -C.MUD_LOB_SPEED;                       // upward speed of the lob
     const needed = -Math.sqrt(2 * G * Math.max(0, 40 - dy));   // a pup higher up needs a stronger throw
     if (needed < vy) vy = needed;
     const t = (-vy + Math.sqrt(vy * vy + 2 * G * dy)) / G;     // flight time until it reaches the pup
-    this.mud.push(new MudBall(sx, sy, dx / t, vy));
+    this.mud.push(new MudBall(sx, sy, dx / t, vy, this.footY));
   };
 
   Boss.prototype.update = function (dt, world) {

@@ -73,7 +73,7 @@ The pup calms the grumpy Spinosaurus and finally catches Humdinger to bring ever
   When she bumps into the wall (or Маршал, Чейс or Рекс hits her with an ability) she gets dizzy:
   jump on her back to fill a heart. Ръбъл's wrecking ball fills a heart at once. 5 hearts calm her down.
 - **Кмет Хъмдингър** – steals the eggs. In level 5 he runs away with a bag of eggs and drops some on the way.
-  In his arena (the final boss) he hops between platforms and throws mud balls – hide under the platforms!
+  In his arena (the final boss) he hops between platforms and throws mud balls – they fall through the platforms, so keep running!
   Every few hops he gets tired and sits down: jump on him. Чейс, Маршал and Рекс make him dizzy with
   their abilities; Ръбъл's wrecking ball catches him at once. 5 catches and he gives the eggs back.
 
