@@ -123,17 +123,53 @@
     }
   }
 
+  let lastError = null;        // text of the last error (shown at the bottom of the screen)
+
+  /**
+   * Remembers an error so the game loop keeps running instead of freezing.
+   * It is written to the browser console once and shown at the bottom of the screen.
+   */
+  function reportError(error) {
+    const text = (error && error.message) || String(error);
+    if (text !== lastError) console.error(error);
+    lastError = text;
+  }
+
+  /** Small red bar with the last error, so the player can report it. */
+  function drawError() {
+    if (!lastError) return;
+    ctx.fillStyle = 'rgba(120,0,0,0.85)';
+    ctx.fillRect(0, C.HEIGHT - 14, C.WIDTH, 14);
+    ctx.fillStyle = '#ffffff';
+    ctx.font = '10px monospace';
+    ctx.textAlign = 'left';
+    ctx.textBaseline = 'middle';
+    ctx.fillText('ГРЕШКА: ' + lastError + '  (ESC - НАЗАД)', 6, C.HEIGHT - 7);
+  }
+
   /** One frame of the game loop. */
   function frame(now) {
     // Time since the last frame, limited so a lag spike does not break physics.
     const dt = Math.min((now - lastTime) / 1000, C.MAX_DT);
     lastTime = now;
 
-    if (!loading && currentScreen) {
-      currentScreen.update(dt);
-      fade = Math.max(0, fade - dt / C.FADE_TIME);
+    // An error must never stop the loop (the game would freeze and keys would do nothing).
+    try {
+      if (!loading && currentScreen) {
+        currentScreen.update(dt);
+        fade = Math.max(0, fade - dt / C.FADE_TIME);
+      }
+    } catch (error) {
+      reportError(error);
+      // Esc still works: go one step back out of the broken screen.
+      if (Game.input.wasPressed('back') && Game.session) Game.backFromLevel();
     }
-    render();
+    try {
+      render();
+      drawError();
+    } catch (error) {
+      reportError(error);
+    }
 
     Game.input.endFrame();
     requestAnimationFrame(frame);
