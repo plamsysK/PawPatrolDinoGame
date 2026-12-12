@@ -29,7 +29,7 @@ If an image is missing, the game draws a simple placeholder instead.
 | helpers/triceratops.png | Triceratops – friendly checkpoint |
 | enemies/humdinger.png | Кмета Хъмдингър – final boss (as tall as Тими) |
 | enemies/spinosaurus.png | Grumpy Spinosaurus – boss of level 4 (512×512, faces right; drawn 250 px in the game) |
-| backgrounds/menu.jpg | Main menu |
+| backgrounds/menu.jpg | Main menu (copy of Main_screen.jpeg; Rex's missing left front paw was painted in) |
 
 The files in this folder (Cyrillic names) are the **originals**.
 Note: Хъмдингър.png is really a WebP file (saved from the web); it was converted for the game.

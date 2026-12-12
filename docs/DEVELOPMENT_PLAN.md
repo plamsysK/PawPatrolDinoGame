@@ -106,7 +106,7 @@ Every file starts with a header comment. Every function has a short comment.
 - [x] Lava pools (Marshall's water turns them to stone for a few seconds), fire jets (water puts them out).
 - [x] Egg gate: all 12 eggs open the gate to the arena; the camera holds the arena in view.
 - [x] Spinosaurus boss: stomps (shockwave to jump over), charges (bumps the wall and gets dizzy), tail swipe.
-- [x] Calm bar with 5 hearts: jump on her back while she is dizzy, or hit her with Rubble's wrecking ball.
+- [x] Calm bar with 3 hearts: jump on her back while she is dizzy, or hit her with Rubble's wrecking ball.
       Water, net and dino call make her dizzy.
 - [x] Ending: she calms down; Timi explains Humdinger took her eggs (+1000 points).
 

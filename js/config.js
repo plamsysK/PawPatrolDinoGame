@@ -65,7 +65,7 @@ Game.config = {
   FIRE_WARN_TIME: 0.7,   // fire jet: seconds of smoke before the flame
   FIRE_ON_TIME: 1.2,     // fire jet: seconds of flame
   FIRE_DOUSED_TIME: 4,   // seconds a fire jet stays out after Marshall's water
-  BOSS_CALM_MAX: 5,      // hearts to calm the Spinosaurus
+  BOSS_CALM_MAX: 3,      // hearts to calm the Spinosaurus
   BOSS_SAFE_TIME: 1.0,   // seconds after a calming hit when the next one does not count
   BOSS_END_TIME: 5,      // seconds of Timi's talk after she calms down (a level can set endTime)
 
