@@ -17,7 +17,7 @@
 | Game coordinates **960×540**, canvas drawn at full screen resolution (devicePixelRatio), 80% of the window | Sharp text and images on any monitor; `DISPLAY_SCALE` in config.js sets the size. |
 | Tile size **48 px** | Fits the 256 px sprites when drawn at ~72–96 px. |
 | Levels as text maps | Easy to read and edit by hand. |
-| sessionStorage | Keeps unlocked levels and best scores while the tab is open; a new game version starts fresh. |
+| sessionStorage | Keeps unlocked levels and best scores (per pup) while the tab is open; a new game version starts fresh. |
 
 ## 3. Code structure
 

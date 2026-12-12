@@ -23,14 +23,18 @@ Game.draw = {
     ctx.font = o.size + 'px ' + Game.config.FONT_FAMILY;
     ctx.textAlign = o.align;
     ctx.textBaseline = o.baseline;
+    // Stretch the letters up and down (config TEXT_STRETCH_Y) around the text's own
+    // anchor point, so the text stays where it was placed and only gets taller.
+    ctx.translate(x, y);
+    ctx.scale(1, Game.config.TEXT_STRETCH_Y || 1);
     if (o.outlineWidth > 0) {
       ctx.lineJoin = 'round';
       ctx.lineWidth = o.outlineWidth * 2;
       ctx.strokeStyle = o.outline;
-      ctx.strokeText(str, x, y);
+      ctx.strokeText(str, 0, 0);
     }
     ctx.fillStyle = o.color;
-    ctx.fillText(str, x, y);
+    ctx.fillText(str, 0, 0);
     ctx.restore();
   },
 

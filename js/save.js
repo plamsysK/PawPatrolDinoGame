@@ -1,9 +1,11 @@
 /*
   save.js
   Remembers progress while the game is open:
-    - which levels are unlocked,
-    - the best score (record) of every level,
+    - which levels are unlocked - separately for every pup,
+    - the best score (record) of every level - separately for every pup,
     - the last chosen hero.
+  Every pup starts from the training: finishing a level with Chase unlocks the next
+  level only for Chase. The pup is the one of the current game (Game.session.hero).
 
   Progress is NOT kept forever. It is cleaned up when:
     - the browser tab (or the browser) is closed: it lives in sessionStorage,
@@ -12,7 +14,8 @@
       and a save from another version is thrown away.
   A page refresh (F5) keeps the progress, because the tab stays open.
 
-  Saved object: { version: '4', hero: 'marshall', unlocked: 2, best: { level1: 2720 } }
+  Saved object: { version: '4', hero: 'marshall',
+                  pups: { marshall: { unlocked: 2, best: { level1: 2720 } }, chase: { ... } } }
   If storage is blocked (private mode), the game still works, it just forgets.
 */
 
@@ -47,40 +50,55 @@ Game.save = (function () {
     }
   }
 
+  /** Id of the pup playing now (the progress belongs to this pup). */
+  function currentPup() {
+    return (Game.session && Game.session.hero && Game.session.hero.id) || 'none';
+  }
+
+  /** The progress of the current pup inside the saved object (created if missing). */
+  function pupData(data) {
+    data.pups = data.pups || {};
+    const id = currentPup();
+    data.pups[id] = data.pups[id] || {};
+    return data.pups[id];
+  }
+
   return {
     ORDER,
 
-    /** Number of unlocked levels (at least 1). */
+    /** Number of levels the current pup has unlocked (at least 1). */
     unlockedCount() {
-      return Math.max(1, load().unlocked || 1);
+      return Math.max(1, pupData(load()).unlocked || 1);
     },
 
-    /** True if the level (e.g. 'level2') can be played. */
+    /** True if the current pup can play the level (e.g. 'level2'). */
     isUnlocked(levelId) {
       return ORDER.indexOf(levelId) < this.unlockedCount();
     },
 
-    /** Unlocks the level (and all levels before it). */
+    /** Unlocks the level (and all levels before it) for the current pup. */
     unlock(levelId) {
       const n = ORDER.indexOf(levelId) + 1;
       const data = load();
-      if (n > (data.unlocked || 1)) {
-        data.unlocked = n;
+      const pup = pupData(data);
+      if (n > (pup.unlocked || 1)) {
+        pup.unlocked = n;
         store(data);
       }
     },
 
-    /** Best score of a level (0 if never finished). */
+    /** The current pup's best score of a level (0 if never finished). */
     best(levelId) {
-      return (load().best || {})[levelId] || 0;
+      return (pupData(load()).best || {})[levelId] || 0;
     },
 
-    /** Saves a score if it is a new record. Returns true when it was a record. */
+    /** Saves the current pup's score if it is a new record. Returns true when it was a record. */
     setBest(levelId, score) {
       const data = load();
-      data.best = data.best || {};
-      if (score <= (data.best[levelId] || 0)) return false;
-      data.best[levelId] = score;
+      const pup = pupData(data);
+      pup.best = pup.best || {};
+      if (score <= (pup.best[levelId] || 0)) return false;
+      pup.best[levelId] = score;
       store(data);
       return true;
     },

@@ -110,6 +110,7 @@ Hold the phone sideways (landscape).
 - Checkpoints at the Triceratops.
 - Two boss fights: the Spinosaurus (level 4) and Humdinger (level 5). After level 5 the win screen celebrates with Ryder and all pups.
 - Progress (unlocked levels, records, last pup) is kept only while the browser tab is open.
+- Every pup has its own progress: a level unlocked with Чейс is still locked for Маршал.
   It is cleaned up when the tab or browser is closed, when the cache is cleared and when the game is updated.
 - No sound for now (planned for later).
 

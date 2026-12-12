@@ -18,6 +18,7 @@ Game.config = {
 
   // Retro pixel font (supports Cyrillic). Falls back to monospace if offline.
   FONT_FAMILY: '"Press Start 2P", monospace',
+  TEXT_STRETCH_Y: 1.05,      // letters are drawn 5% taller (easier to read small text), see draw.js
 
   // Longest time step allowed per frame (seconds). Avoids huge jumps after a lag.
   MAX_DT: 1 / 20,
