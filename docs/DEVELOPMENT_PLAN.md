@@ -119,10 +119,11 @@ Every file starts with a header comment. Every function has a short comment.
 - [x] Ending: mama Spinosaurus walks in and all eggs fly back to her. Win screen with Ryder: „Браво, кученца!“
 
 ### Phase 7 – Polish and release
-- [ ] Pause menu, "How to play" screen.
+- [x] Pause menu (P or Esc): Continue, How to play, Exit. The game also pauses when the window loses focus.
+- [x] "How to play" screen: from the main menu (H or the button) and from the pause menu.
 - [ ] Balance speeds, jumps and difficulty.
 - [ ] Test in Chrome, Edge, Firefox.
-- [ ] Enable GitHub Pages (Settings → Pages → branch `main`, folder `/`).
+- [x] GitHub Pages is on: https://plamsysk.github.io/PawPatrolDinoGame/
 - [ ] Sound and music (later, optional).
 - [ ] Touch controls for tablets (later, optional).
 

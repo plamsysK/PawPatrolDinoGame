@@ -21,7 +21,8 @@ Game.input = (function () {
     KeyX: 'ability', KeyK: 'ability',
     Enter: 'confirm', NumpadEnter: 'confirm',
     Escape: 'back', Backspace: 'back',
-    KeyP: 'pause'
+    KeyP: 'pause',
+    KeyH: 'help'
   };
 
   const down = new Set();     // actions held right now

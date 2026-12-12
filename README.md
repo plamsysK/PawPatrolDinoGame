@@ -42,7 +42,9 @@ The pup calms the grumpy Spinosaurus and finally catches Humdinger to bring ever
 | Jump | Space, ↑ or W |
 | Special ability | X or K (Ръбъл: hold, then release) |
 | Confirm (menus) | Enter |
-| Back / Pause | Esc |
+| Pause menu (in a level: Continue, How to play, Exit) | P or Esc |
+| Back (menus) | Esc |
+| How to play (main menu) | H |
 
 ## Characters / Герои
 

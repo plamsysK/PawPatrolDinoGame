@@ -99,6 +99,100 @@ Game.screens.game = (function () {
   let bossFight = false;     // true once the boss fight has started
   let bossEndTimer = 0;      // seconds of Timi's talk after the boss is calm
 
+  // ---- Pause menu (Phase 7) ----
+  // P or Esc opens it while playing; it also opens by itself when the window loses focus.
+  let paused = null;         // null = playing, 'menu' = pause menu, 'help' = "How to play" page
+  let pauseChoice = 0;       // selected line of the pause menu
+  const PAUSE_ITEMS = ['pauseResume', 'pauseHelp', 'pauseExit'];   // keys in Game.texts
+  const PAUSE_BOX = { x: 300, y: 130, w: 360, h: 290 };
+
+  /** Screen rectangle of one line of the pause menu (for drawing and mouse clicks). */
+  function pauseItemRect(i) {
+    return { x: PAUSE_BOX.x + 40, y: PAUSE_BOX.y + 80 + i * 52, w: PAUSE_BOX.w - 80, h: 40 };
+  }
+
+  /** The game can only be paused while the level is running (not on the end panels). */
+  function canPause() {
+    return mode === 'play' || mode === 'scene' || mode === 'bossEnd';
+  }
+
+  /** Closes the pause menu and goes back to the game. */
+  function resume() {
+    paused = null;
+    Game.setCursor('default');
+  }
+
+  /** Runs the selected line of the pause menu. */
+  function choosePause(i) {
+    const item = PAUSE_ITEMS[i];
+    if (item === 'pauseResume') resume();
+    else if (item === 'pauseHelp') paused = 'help';
+    else if (item === 'pauseExit') {
+      resume();
+      Game.backFromLevel();
+    }
+  }
+
+  /** Input while the game is paused. The world does not move. */
+  function updatePause(input) {
+    if (paused === 'help') {
+      // any of these closes the help page and shows the pause menu again
+      if (input.wasPressed('back') || input.wasPressed('confirm') || input.wasPressed('jump') ||
+          input.wasPressed('pause') || input.wasPressed('help') || input.pointer.clicked) {
+        paused = 'menu';
+      }
+      return;
+    }
+    if (input.wasPressed('pause') || input.wasPressed('back')) {
+      resume();
+      return;
+    }
+    if (input.wasPressed('up')) pauseChoice = (pauseChoice + PAUSE_ITEMS.length - 1) % PAUSE_ITEMS.length;
+    if (input.wasPressed('down')) pauseChoice = (pauseChoice + 1) % PAUSE_ITEMS.length;
+
+    // mouse: hover selects a line, click runs it
+    let over = false;
+    PAUSE_ITEMS.forEach((_, i) => {
+      const r = pauseItemRect(i);
+      if (input.pointerIn(r.x, r.y, r.w, r.h)) {
+        over = true;
+        if (input.pointer.moved) pauseChoice = i;
+        if (input.pointer.clicked) choosePause(i);
+      }
+    });
+    if (paused) Game.setCursor(over ? 'pointer' : 'default');
+
+    if (paused && (input.wasPressed('confirm') || input.wasPressed('jump'))) choosePause(pauseChoice);
+  }
+
+  /** Draws the pause menu (or the help page) over the frozen game. */
+  function drawPause(ctx) {
+    const C = Game.config;
+    const T = Game.texts;
+    ctx.fillStyle = 'rgba(0,0,0,0.55)';
+    ctx.fillRect(0, 0, C.WIDTH, C.HEIGHT);
+    if (paused === 'help') {
+      Game.help.draw(ctx);
+      Game.draw.text(ctx, T.helpBack, C.WIDTH / 2, 506,
+        { size: 8, align: 'center', color: C.COLORS.yellow, outlineWidth: 1 });
+      return;
+    }
+    const b = PAUSE_BOX;
+    Game.draw.panel(ctx, b.x, b.y, b.w, b.h, 'rgba(16,26,60,0.96)', '#7fb2ff', 4, 14);
+    Game.draw.text(ctx, T.pauseTitle, C.WIDTH / 2, b.y + 42,
+      { size: 24, align: 'center', baseline: 'middle', color: C.COLORS.yellow, outlineWidth: 3 });
+    PAUSE_ITEMS.forEach((key, i) => {
+      const r = pauseItemRect(i);
+      const selected = i === pauseChoice;
+      Game.draw.panel(ctx, r.x, r.y, r.w, r.h, selected ? '#2c5aa0' : 'rgba(255,255,255,0.08)',
+        selected ? C.COLORS.yellow : 'rgba(255,255,255,0.3)', selected ? 3 : 2, 10);
+      Game.draw.text(ctx, T[key], C.WIDTH / 2, r.y + r.h / 2 + 1,
+        { size: 12, align: 'center', baseline: 'middle', color: selected ? C.COLORS.yellow : C.COLORS.white });
+    });
+    Game.draw.text(ctx, T.pauseHint, C.WIDTH / 2, b.y + b.h - 26,
+      { size: 8, align: 'center', color: C.COLORS.white, outlineWidth: 1 });
+  }
+
   // ---------- Small helpers ----------
 
   /** Replaces {hero}, {eggs} and {baby} (the level's lost baby) in a level text. */
@@ -834,6 +928,8 @@ Game.screens.game = (function () {
       gateTalking = false;
       bossFight = false;
       bossEndTimer = 0;
+      paused = null;
+      pauseChoice = 0;
       message = null;
       summary = null;
       screenTime = 0;
@@ -844,6 +940,18 @@ Game.screens.game = (function () {
     /** Game logic for one frame. */
     update(dt) {
       const input = Game.input;
+
+      // Paused: only the pause menu reacts, the world stands still (timer too).
+      if (paused) {
+        updatePause(input);
+        return;
+      }
+      if (canPause() && (input.wasPressed('pause') || input.wasPressed('back'))) {
+        paused = 'menu';
+        pauseChoice = 0;
+        return;
+      }
+
       screenTime += dt;
       world.level.update(dt);
       world.effects = world.effects.filter((e) => e.update(dt, world));
@@ -877,11 +985,6 @@ Game.screens.game = (function () {
         } else if (input.wasPressed('back')) {
           Game.backFromLevel();
         }
-        return;
-      }
-
-      if (input.wasPressed('back')) {
-        Game.backFromLevel();
         return;
       }
 
@@ -1035,6 +1138,15 @@ Game.screens.game = (function () {
       if (mode === 'play' || mode === 'trainingDone') drawMessage(ctx);
       if (mode === 'complete') drawComplete(ctx);
       if (mode === 'gameover') drawGameOver(ctx);
+      if (paused) drawPause(ctx);
+    },
+
+    /** The window lost focus (another tab or app): pause, so the pup doesn't get hurt meanwhile. */
+    onBlur() {
+      if (!paused && canPause()) {
+        paused = 'menu';
+        pauseChoice = 0;
+      }
     }
   };
 })();

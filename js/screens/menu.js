@@ -3,6 +3,7 @@
   Main menu. Shows the main screen image (images/backgrounds/menu.jpg).
   The "СТАРТ" button painted in the image is made clickable and glows.
   Enter / Space / click on the button opens the hero selection screen.
+  H (or the small button in the top-right corner) opens „Как се играе“ (js/screens/help.js).
 */
 
 Game.screens = Game.screens || {};
@@ -11,6 +12,8 @@ Game.screens.menu = (function () {
   // Position of the "СТАРТ" button inside the menu image, in canvas pixels.
   // (The image is 1344x756 and is drawn scaled to 960x540.)
   const START_BUTTON = { x: 405, y: 425, w: 150, h: 68 };
+  // Small "How to play" button in the top-right corner (key H works too).
+  const HELP_BUTTON = { x: 748, y: 14, w: 198, h: 30 };
 
   let time = 0; // seconds since the screen opened, used for the glow animation
 
@@ -46,10 +49,15 @@ Game.screens.menu = (function () {
       const input = Game.input;
       const b = START_BUTTON;
 
-      // Hand cursor when hovering the button.
-      Game.setCursor(input.pointerIn(b.x, b.y, b.w, b.h) ? 'pointer' : 'default');
+      const h = HELP_BUTTON;
 
-      if (input.wasPressed('confirm') || input.wasPressed('jump') ||
+      // Hand cursor when hovering a button.
+      const over = input.pointerIn(b.x, b.y, b.w, b.h) || input.pointerIn(h.x, h.y, h.w, h.h);
+      Game.setCursor(over ? 'pointer' : 'default');
+
+      if (input.wasPressed('help') || input.clickedIn(h.x, h.y, h.w, h.h)) {
+        Game.changeScreen('help');
+      } else if (input.wasPressed('confirm') || input.wasPressed('jump') ||
           input.clickedIn(b.x, b.y, b.w, b.h)) {
         start();
       }
@@ -77,6 +85,13 @@ Game.screens.menu = (function () {
       Game.draw.roundRectPath(ctx, b.x - 4, b.y - 4, b.w + 8, b.h + 8, 16);
       ctx.stroke();
       ctx.restore();
+
+      // "How to play" button
+      const h = HELP_BUTTON;
+      const hover = Game.input.pointerIn(h.x, h.y, h.w, h.h);
+      Game.draw.panel(ctx, h.x, h.y, h.w, h.h, hover ? 'rgba(44,90,160,0.95)' : 'rgba(29,43,83,0.85)', '#ffffff', 2, 8);
+      Game.draw.text(ctx, Game.texts.menuHelp, h.x + h.w / 2, h.y + h.h / 2 + 1,
+        { size: 8, align: 'center', baseline: 'middle', color: C.COLORS.yellow });
     }
   };
 })();

@@ -188,6 +188,10 @@
     resize();
     window.addEventListener('resize', resize);
     Game.input.init(canvas);
+    // The player left the window (another tab or app): screens can pause (see game.js onBlur).
+    window.addEventListener('blur', () => {
+      if (currentScreen && currentScreen.onBlur) currentScreen.onBlur();
+    });
 
     // Start the loop right away so the loading bar is visible.
     lastTime = performance.now();

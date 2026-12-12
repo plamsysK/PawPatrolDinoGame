@@ -32,7 +32,7 @@ Game.texts = {
   trainingName: 'ТРЕНИРОВКА',
   trainingEnd: 'КРАЙ',
   trainingDone: 'БРАВО! ТРЕНИРОВКАТА Е ГОТОВА!',
-  gameHint: '< > ХОДИ   SPACE СКОК   X УМЕНИЕ   ESC НАЗАД',
+  gameHint: '< > ХОДИ   SPACE СКОК   X УМЕНИЕ   P / ESC ПАУЗА',
 
   // Messages during play
   ouch: 'ОХ! ОПИТАЙ ПАК!',
@@ -102,5 +102,37 @@ Game.texts = {
   winTitle: 'БРАВО, КУЧЕНЦА!',
   winText: 'Хъмдингър е хванат и всички яйца са при мама Спинозавър. Дино островът е спасен!',
   winScore: 'ТОЧКИ:',
-  winHint: 'ENTER - КЪМ МЕНЮТО   ESC - НИВАТА'
+  winHint: 'ENTER - КЪМ МЕНЮТО   ESC - НИВАТА',
+
+  // Pause menu (Phase 7)
+  pauseTitle: 'ПАУЗА',
+  pauseResume: 'ПРОДЪЛЖИ',
+  pauseHelp: 'КАК СЕ ИГРАЕ',
+  pauseExit: 'ИЗХОД',
+  pauseHint: '^ v ИЗБОР   ENTER ОК   P / ESC ПРОДЪЛЖИ',
+
+  // "How to play" page (Phase 7), see js/screens/help.js
+  menuHelp: 'H - КАК СЕ ИГРАЕ',
+  helpTitle: 'КАК СЕ ИГРАЕ',
+  helpControls: 'УПРАВЛЕНИЕ',
+  helpKeys: [
+    ['< > / A D', 'ходи'],
+    ['SPACE / W', 'скок (задръж = по-висок)'],
+    ['X / K', 'специално умение'],
+    ['P / ESC', 'пауза (в паузата: изход)'],
+    ['ESC', 'назад в менютата'],
+    ['ENTER', 'избор в менютата']
+  ],
+  helpMissionTitle: 'МИСИЯТА',
+  helpMission: [
+    'Събери всички изгубени яйца.',
+    'Намери бебето динозавър и го заведи при Тими.',
+    'Удари лапите-блокчета отдолу: монета, яйце или значка.',
+    'Трицератопсът пази мястото ти. 100 монети = +1 живот.'
+  ],
+  helpDangersTitle: 'ОПАСНОСТИ',
+  helpDangers: 'Лава, огън, бодливи храсти, падащи камъни, морска вода и кал. ' +
+               'Значката те пази от един удар. Глъчка дава съвети - иди при нея!',
+  helpPupsTitle: 'КУЧЕНЦАТА И ТЕХНИТЕ УМЕНИЯ',
+  helpBack: 'ESC / ENTER - НАЗАД'
 };
