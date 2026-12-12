@@ -32,8 +32,11 @@
    */
   function resize() {
     // Largest scale that fits the window, then reduced by DISPLAY_SCALE (0.8 = 20% smaller).
-    // On phones and tablets the game uses the whole screen (the buttons need the room).
-    const fit = Math.min(window.innerWidth / C.WIDTH, window.innerHeight / C.HEIGHT);
+    // On phones and tablets the game uses the whole height, and the touch buttons get
+    // two columns left and right of the game (js/touch.js), so they never cover it.
+    const side = Game.touch.sideWidth(window.innerWidth, window.innerHeight);
+    Game.touch.layout(side);
+    const fit = Math.min((window.innerWidth - 2 * side) / C.WIDTH, window.innerHeight / C.HEIGHT);
     const scale = fit * (Game.touch.enabled ? 1 : C.DISPLAY_SCALE);
     const cssWidth = Math.floor(C.WIDTH * scale);
     const cssHeight = Math.floor(C.HEIGHT * scale);
@@ -122,7 +125,7 @@
         ctx.fillStyle = 'rgba(0,0,0,' + fade + ')';
         ctx.fillRect(0, 0, C.WIDTH, C.HEIGHT);
       }
-      Game.touch.draw(ctx);   // big buttons on phones and tablets (nothing on a computer)
+      Game.touch.update();   // touch buttons beside the game: in-level buttons, pup skill name
       drawRotateHint();
     }
   }

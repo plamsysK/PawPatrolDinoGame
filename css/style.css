@@ -39,3 +39,67 @@ noscript {
   font-family: sans-serif;
   font-size: 20px;
 }
+
+/* ---------- Touch buttons for phones and tablets (js/touch.js) ----------
+   Two columns left and right of the game picture. --side (set by JS) is the
+   width of one column. Hidden on computers and when the phone is held upright. */
+.touch-panel {
+  display: none;
+  position: fixed;
+  top: 0;
+  bottom: 0;
+  width: var(--side, 0px);
+  box-sizing: border-box;
+  padding: 10px 8px;
+  flex-direction: column;
+  gap: 8px;
+  font-family: "Press Start 2P", monospace;
+  font-size: clamp(9px, calc(var(--side, 100px) / 10), 22px);
+  touch-action: none;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+.touch-left { left: 0; }
+.touch-right { right: 0; }
+body.touch-side .touch-panel { display: flex; }
+
+/* One button: big, rounded, white capital letters */
+.tb {
+  flex: 0 0 auto;
+  min-height: 14vh;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.5em;
+  margin: 0;
+  padding: 4px;
+  border: 3px solid rgba(255, 255, 255, 0.8);
+  border-radius: 16px;
+  background: rgba(29, 43, 83, 0.9);
+  color: #fff;
+  font: inherit;
+  text-transform: uppercase;
+  text-shadow: 2px 2px 0 #000;
+  touch-action: none;
+  -webkit-tap-highlight-color: transparent;
+}
+/* The bottom buttons (movement, skill, jump) share the free height */
+.tb-big { flex: 1 1 0; }
+.tb-row {
+  flex: 1 1 0;
+  display: flex;
+  gap: 8px;
+}
+.tb-row .tb { flex: 1 1 0; min-height: 0; }
+/* Pressed: yellow, so a child sees that the button worked */
+.tb.held {
+  background: #2c5aa0;
+  border-color: #ffd23f;
+  color: #ffd23f;
+}
+.tb-arrow svg { width: 75%; max-width: 64px; height: auto; fill: currentColor; stroke: #000; stroke-width: 3; }
+.tb-skill { font-size: 0.6em; color: #ffd23f; }
+/* In-level buttons are hidden on the menus (they keep their place) */
+body:not(.in-game) .game-only { visibility: hidden; }
