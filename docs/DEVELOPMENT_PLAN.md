@@ -125,7 +125,7 @@ Every file starts with a header comment. Every function has a short comment.
 - [ ] Test in Chrome, Edge, Firefox.
 - [x] GitHub Pages is on: https://plamsysk.github.io/PawPatrolDinoGame/
 - [ ] Sound and music (later, optional).
-- [ ] Touch controls for tablets (later, optional).
+- [x] Touch controls for phones and tablets (js/touch.js): big buttons, several fingers at once, full screen, "ЗАВЪРТИ ТЕЛЕФОНА" in portrait.
 
 ## 5. Gameplay rules
 

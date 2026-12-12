@@ -32,8 +32,9 @@
    */
   function resize() {
     // Largest scale that fits the window, then reduced by DISPLAY_SCALE (0.8 = 20% smaller).
+    // On phones and tablets the game uses the whole screen (the buttons need the room).
     const fit = Math.min(window.innerWidth / C.WIDTH, window.innerHeight / C.HEIGHT);
-    const scale = fit * C.DISPLAY_SCALE;
+    const scale = fit * (Game.touch.enabled ? 1 : C.DISPLAY_SCALE);
     const cssWidth = Math.floor(C.WIDTH * scale);
     const cssHeight = Math.floor(C.HEIGHT * scale);
     canvas.style.width = cssWidth + 'px';
@@ -64,6 +65,7 @@
       return;
     }
     currentScreen = screen;
+    Game.currentScreenName = name;   // the touch buttons depend on the screen (js/touch.js)
     fade = 1;
     Game.setCursor('default');
     screen.enter(data);
@@ -120,7 +122,18 @@
         ctx.fillStyle = 'rgba(0,0,0,' + fade + ')';
         ctx.fillRect(0, 0, C.WIDTH, C.HEIGHT);
       }
+      Game.touch.draw(ctx);   // big buttons on phones and tablets (nothing on a computer)
+      drawRotateHint();
     }
+  }
+
+  /** Phone held upright: the game is wide (16:9), so ask to turn the phone. */
+  function drawRotateHint() {
+    if (!Game.touch.enabled || window.innerWidth >= window.innerHeight) return;
+    ctx.fillStyle = 'rgba(0,0,0,0.8)';
+    ctx.fillRect(0, 0, C.WIDTH, C.HEIGHT);
+    Game.draw.text(ctx, Game.texts.rotatePhone, C.WIDTH / 2, C.HEIGHT / 2,
+      { size: 32, align: 'center', baseline: 'middle', color: C.COLORS.yellow, outlineWidth: 3 });
   }
 
   let lastError = null;        // text of the last error (shown at the bottom of the screen)
@@ -185,6 +198,7 @@
 
   /** Entry point. */
   function start() {
+    Game.touch.init();   // before resize(): touch devices use the whole screen
     resize();
     window.addEventListener('resize', resize);
     Game.input.init(canvas);

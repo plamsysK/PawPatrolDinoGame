@@ -126,7 +126,8 @@ Game.hud = (function () {
       drawAbility(ctx, s);
       if (s.radio) drawRadio(ctx, s.radio, s.radioSpeaker);
       if (s.boss) drawBossBar(ctx, s.boss, Game.config.HEIGHT - 82);   // above the key hints
-      Game.draw.text(ctx, Game.texts.gameHint, Game.config.WIDTH / 2, Game.config.HEIGHT - 20,
+      // keyboard hints only on a computer (phones and tablets get buttons, see js/touch.js)
+      if (!(Game.touch && Game.touch.enabled)) Game.draw.text(ctx, Game.texts.gameHint, Game.config.WIDTH / 2, Game.config.HEIGHT - 20,
         { size: 8, align: 'center', outlineWidth: 2 });
     }
   };

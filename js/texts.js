@@ -134,5 +134,8 @@ Game.texts = {
   helpDangers: 'Лава, огън, бодливи храсти, падащи камъни, морска вода и кал. ' +
                'Значката те пази от един удар. Глъчка дава съвети - иди при нея!',
   helpPupsTitle: 'КУЧЕНЦАТА И ТЕХНИТЕ УМЕНИЯ',
-  helpBack: 'ESC / ENTER - НАЗАД'
+  helpBack: 'ESC / ENTER - НАЗАД',
+
+  // Phones and tablets (js/touch.js, js/main.js)
+  rotatePhone: 'ЗАВЪРТИ ТЕЛЕФОНА'
 };

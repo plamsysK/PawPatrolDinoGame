@@ -1,6 +1,6 @@
 /*
   input.js
-  Keyboard and mouse/touch input.
+  Keyboard, mouse and touch input (the on-screen touch buttons are in js/touch.js).
   Keys are turned into game "actions" (left, right, jump, confirm, back...),
   so screens never deal with raw key codes.
 
@@ -65,12 +65,28 @@ Game.input = (function () {
     pointer.moved = true;
   }
 
-  /** Registers a click or tap. */
+  /** Registers a click or tap. A finger on a touch button (js/touch.js) presses it instead. */
   function onPointerDown(event) {
     const p = toCanvas(event);
+    if (event.pointerType !== 'mouse' && Game.touch && Game.touch.down(event.pointerId, p.x, p.y)) {
+      event.preventDefault();
+      return;
+    }
     pointer.x = p.x;
     pointer.y = p.y;
     pointer.clicked = true;
+  }
+
+  /** A finger moved: it can slide between the arrow buttons. */
+  function onTouchMove(event) {
+    if (event.pointerType === 'mouse' || !Game.touch) return;
+    const p = toCanvas(event);
+    Game.touch.move(event.pointerId, p.x, p.y);
+  }
+
+  /** A finger was lifted (or the browser cancelled it): release its button. */
+  function onPointerUp(event) {
+    if (Game.touch) Game.touch.up(event.pointerId);
   }
 
   return {
@@ -83,8 +99,25 @@ Game.input = (function () {
       window.addEventListener('keyup', onKeyUp);
       canvas.addEventListener('pointermove', onPointerMove);
       canvas.addEventListener('pointerdown', onPointerDown);
-      // Release all keys when the window loses focus (avoids "stuck" keys).
-      window.addEventListener('blur', () => down.clear());
+      canvas.addEventListener('pointermove', onTouchMove);
+      window.addEventListener('pointerup', onPointerUp);
+      window.addEventListener('pointercancel', onPointerUp);
+      // Release all keys and touch buttons when the window loses focus (avoids "stuck" keys).
+      window.addEventListener('blur', () => {
+        if (Game.touch) Game.touch.releaseAll();
+        down.clear();
+      });
+    },
+
+    /** Presses an action like a key going down (used by the touch buttons). */
+    press(action) {
+      if (!down.has(action)) pressed.add(action);
+      down.add(action);
+    },
+
+    /** Releases an action like a key going up (used by the touch buttons). */
+    release(action) {
+      down.delete(action);
     },
 
     /** True while the action's key is held down. */
