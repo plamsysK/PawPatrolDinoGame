@@ -26,16 +26,21 @@
       G  Glachka with a hint (texts in the level's hints list, left to right)
       K  falling rock hanging from the ceiling
       H  Mayor Humdinger (short scene, level 2)
+      J  fire jet: a vent in the ground that shoots fire up now and then (stays a solid block)
+      Z  the grumpy Spinosaurus (boss, level 4; her arena is set in the level's arena)
+      D  boss gate: a solid stone gate that opens when all eggs are gathered
     Moving platforms are listed in the level's movers list (see js/entities/hazards.js).
 
   Internal only:
     R  cooled lava (solid, turns back into lava after LAVA_COOL_TIME seconds)
     U  used paw block (solid, empty)
+    V  fire vent (solid; the flame itself is a FireJet in js/entities/hazards.js)
+    Q  open boss gate (air; becomes D again when the boss fight starts)
 */
 
 Game.Level = (function () {
-  const SOLID = { '#': true, S: true, C: true, R: true, P: true, Y: true, B: true, U: true };
-  const SPAWN_CHARS = { o: 'coin', e: 'egg', T: 'checkpoint', b: 'baby', F: 'timi', E: 'sign', G: 'hint', K: 'rock', H: 'humdinger' };
+  const SOLID = { '#': true, S: true, C: true, R: true, P: true, Y: true, B: true, U: true, V: true, D: true };
+  const SPAWN_CHARS = { o: 'coin', e: 'egg', T: 'checkpoint', b: 'baby', F: 'timi', E: 'sign', G: 'hint', K: 'rock', H: 'humdinger', Z: 'boss' };
 
   /**
    * Creates a level from a definition (see js/levels/level1.js).
@@ -68,6 +73,10 @@ Game.Level = (function () {
           this.spawns.push({ type: SPAWN_CHARS[ch], col: c, row: r });
           if (ch === 'e') this.totalEggs += 1;
           ch = '.';
+        }
+        if (ch === 'J') {   // fire jet: the vent block stays, the flame is created by the game screen
+          this.spawns.push({ type: 'fire', col: c, row: r });
+          ch = 'V';
         }
         if (ch === 'Y') this.totalEggs += 1;
         row.push(ch);
@@ -129,6 +138,38 @@ Game.Level = (function () {
     return true;
   };
 
+  /** Opens the boss gate: every D block becomes Q (air). */
+  Level.prototype.openGate = function () {
+    this.replaceAll('D', 'Q');
+  };
+
+  /** Closes the boss gate again (Q -> D), e.g. when the boss fight starts. */
+  Level.prototype.closeGate = function () {
+    this.replaceAll('Q', 'D');
+  };
+
+  /** True while at least one closed gate block is in the map. */
+  Level.prototype.hasClosedGate = function () {
+    return this.grid.some((row) => row.indexOf('D') >= 0);
+  };
+
+  /** Column of the first gate block (open or closed), or -1. */
+  Level.prototype.gateCol = function () {
+    for (let r = 0; r < this.rows; r++) {
+      for (let c = 0; c < this.cols; c++) {
+        if (this.grid[r][c] === 'D' || this.grid[r][c] === 'Q') return c;
+      }
+    }
+    return -1;
+  };
+
+  /** Replaces every block "from" with "to". */
+  Level.prototype.replaceAll = function (from, to) {
+    this.grid.forEach((row) => {
+      for (let c = 0; c < row.length; c++) if (row[c] === from) row[c] = to;
+    });
+  };
+
   /** Advances timers: cooled lava melts again, paw block bounces end. */
   Level.prototype.update = function (dt) {
     this.time += dt;
@@ -154,20 +195,29 @@ Game.Level = (function () {
     return v - Math.floor(v);
   }
 
-  /** Ground: dirt (jungle), sand (beach) or dark rock (cave), with grass / light sand / moss on top if open above. */
+  /**
+   * Ground: dirt (jungle), sand (beach), dark rock (cave) or black volcano rock,
+   * with grass / light sand / moss / glowing cracks on top if open above.
+   */
   function drawGround(ctx, x, y, T, col, row, level) {
     const beach = level.theme === 'beach';
     const cave = level.theme === 'cave';
-    ctx.fillStyle = cave ? '#5b4a3f' : beach ? '#e8c77a' : '#b5793c';
+    const volcano = level.theme === 'volcano';
+    ctx.fillStyle = volcano ? '#3b302e' : cave ? '#5b4a3f' : beach ? '#e8c77a' : '#b5793c';
     ctx.fillRect(x, y, T + 1, T + 1); // +1 overlap hides seams when the screen is scaled
     // pebbles / sand grains
-    ctx.fillStyle = cave ? '#45362c' : beach ? '#d4ad5e' : '#8f5a26';
+    ctx.fillStyle = volcano ? '#2a201f' : cave ? '#45362c' : beach ? '#d4ad5e' : '#8f5a26';
     for (let i = 0; i < 4; i++) {
       ctx.fillRect(x + Math.floor(hash(col, row, i) * (T - 8)), y + Math.floor(hash(col, row, i + 9) * (T - 8)), 6, 4);
     }
     const above = level.get(col, row - 1);
     if (above !== '#') {
-      if (cave) {
+      if (volcano) {
+        ctx.fillStyle = '#5a4a45';   // ash-grey top
+        ctx.fillRect(x, y, T + 1, 8);
+        ctx.fillStyle = '#ff7b1c';   // glowing cracks
+        for (let i = 0; i < 2; i++) ctx.fillRect(x + Math.floor(hash(col, row, i + 30) * (T - 14)), y + 8, 12, 3);
+      } else if (cave) {
         ctx.fillStyle = '#7c6a58';
         ctx.fillRect(x, y, T + 1, 8);
         ctx.fillStyle = '#5f8f5a';   // a little moss
@@ -306,6 +356,27 @@ Game.Level = (function () {
     ctx.fillRect(x + 4, base - 4, T - 8, 4);
   }
 
+  /** Fire vent: a dark stone block with a glowing hole on top (the flame comes out of it). */
+  function drawVent(ctx, x, y, T) {
+    drawStone(ctx, x, y, T, '#4a3c3a');
+    ctx.fillStyle = '#1a1212';
+    ctx.fillRect(x + 10, y, T - 20, 10);
+    ctx.fillStyle = '#ff7b1c';
+    ctx.fillRect(x + 14, y + 4, T - 28, 4);
+  }
+
+  /** Boss gate: big wooden bars with an egg sign. It opens when all eggs are gathered. */
+  function drawGate(ctx, x, y, T) {
+    ctx.fillStyle = '#5a3712';
+    ctx.fillRect(x, y, T, T);
+    ctx.fillStyle = '#8b5a2b';
+    for (let i = 0; i < 3; i++) ctx.fillRect(x + 4 + i * 15, y, 10, T);
+    ctx.fillStyle = '#3d2b18';
+    ctx.fillRect(x, y + T / 2 - 4, T, 8);
+    ctx.fillStyle = '#c9ced6';      // iron bolts
+    for (let i = 0; i < 3; i++) ctx.fillRect(x + 7 + i * 15, y + T / 2 - 2, 4, 4);
+  }
+
   /** Draws all visible blocks. camera = { x, y }. */
   Level.prototype.draw = function (ctx, camera) {
     const T = Game.config.TILE;
@@ -332,6 +403,8 @@ Game.Level = (function () {
         else if (ch === 'P' || ch === 'Y' || ch === 'B') drawPawBlock(ctx, x, y, T, false, this.time);
         else if (ch === 'U') drawPawBlock(ctx, x, y, T, true, this.time);
         else if (ch === 'X') drawThorns(ctx, x, y, T, col, row);
+        else if (ch === 'V') drawVent(ctx, x, y, T);
+        else if (ch === 'D') drawGate(ctx, x, y, T);
       }
     }
   };

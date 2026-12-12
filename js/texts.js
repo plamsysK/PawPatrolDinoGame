@@ -73,5 +73,15 @@ Game.texts = {
   levelsLocked: 'ЗАКЛЮЧЕНО',
   levelsSoon: 'СКОРО',
   levelsHint: '< > ИЗБОР   ENTER ИГРАЙ   ESC НАЗАД',
-  levelsAllDone: 'БРАВО! ОЩЕ НИВА ИДВАТ СКОРО!'
+  levelsAllDone: 'БРАВО! ОЩЕ НИВА ИДВАТ СКОРО!',
+
+  // Volcano and the Spinosaurus (Phase 5)
+  timiName: 'ТИМИ:',
+  bossName: 'СПИНОЗАВЪР',
+  completeBoss: 'СПОКОЕН СПИНОЗАВЪР',
+  gateOpen: 'Браво! Имаш всички яйца. Портата към Спинозавъра е отворена!',
+  gateClosed: 'ТИМИ: Портата е затворена. Още яйца: ',
+  bossStart: 'Внимавай, тя е много ядосана! Когато се замае, скочи на гърба ѝ!',
+  bossCalm: 'Тя не е лоша! Хъмдингър ѝ открадна яйцата - затова беше ядосана. Да го хванем!',
+  calmPlus: 'СПОКОЙНО!'
 };

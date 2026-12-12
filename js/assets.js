@@ -29,6 +29,7 @@ Game.assets = (function () {
     babyStego: 'images/helpers/baby-stego.png',   // level 3: baby stegosaurus
     triceratops: 'images/helpers/triceratops.png',
     humdinger: 'images/enemies/humdinger.png',
+    spinosaurus: 'images/enemies/spinosaurus.png',
 
     // Backgrounds
     menu: 'images/backgrounds/menu.jpg'

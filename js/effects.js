@@ -2,16 +2,16 @@
   effects.js
   Short-lived things that fly or grow on screen:
     Particle  - small square (dust, steam, rock pieces, sparkles)
-    WaterDrop - Marshall's water; cools lava into stone
-    Net       - Chase's net; flies forward (catches eggs / slows bosses later)
-    DinoCall  - Rex's dino call; a growing wave that breaks cracked rocks
+    WaterDrop - Marshall's water; cools lava into stone, puts out fire jets, makes the Spinosaurus dizzy
+    Net       - Chase's net; flies forward, catches eggs, catches the Spinosaurus (dizzy)
+    DinoCall  - Rex's dino call; a growing wave that breaks cracked rocks and makes the Spinosaurus dizzy
     FloatText - short text like "+10" that floats up
     ItemPop   - a coin/egg/badge jumping out of a paw block
 
   Every effect has:
     update(dt, world) -> returns false when the effect is finished
     draw(ctx, camera)
-  "world" is the game screen state: { level, player, addEffect, burst }.
+  "world" is the game screen state: { level, player, addEffect, collectAt, abilityHit }.
 */
 
 Game.effects = (function () {
@@ -79,6 +79,8 @@ Game.effects = (function () {
     const row = Math.floor(this.y / T());
     const tile = world.level.get(col, row);
 
+    // Puts out a fire jet or cools down the Spinosaurus (see game.js abilityHit).
+    if (world.abilityHit && world.abilityHit('water', this.x, this.y, 4)) return false;
     if (tile === 'W') return false; // falls into the sea: just disappears
     if (tile === 'L') {
       // Hiss! Lava turns into stone, with a puff of steam.
@@ -123,6 +125,12 @@ Game.effects = (function () {
 
     // The net grabs coins and eggs it flies through (Chase can reach far items).
     if (!this.dropped && world.collectAt) world.collectAt(this.x, this.y, 22);
+    // The net catches the Spinosaurus for a moment (she gets dizzy).
+    if (!this.dropped && world.abilityHit && world.abilityHit('net', this.x, this.y, 16)) {
+      this.dropped = true;
+      this.vx = 0;
+      this.life = Math.min(this.life, 0.5);
+    }
 
     const col = Math.floor(this.x / T());
     const row = Math.floor(this.y / T());
@@ -184,6 +192,8 @@ Game.effects = (function () {
         }
       }
     }
+    // The call reaches the Spinosaurus: she gets dizzy (only once per wave).
+    if (!this.hitBoss && world.abilityHit && world.abilityHit('call', this.x, this.y, this.radius)) this.hitBoss = true;
     return this.radius < this.maxRadius;
   };
 

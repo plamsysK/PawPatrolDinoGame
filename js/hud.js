@@ -4,7 +4,8 @@
     left   - hero picture, name, lives, paw coins, eggs, badge
     middle - level number and time left
     right  - special ability and its charge/recharge bar
-  Plus Ryder's radio box with short messages.
+  Plus the radio box with short messages (Ryder, or Timi in the boss fight)
+  and the boss calm bar with hearts (level 4).
 */
 
 Game.hud = (function () {
@@ -70,13 +71,38 @@ Game.hud = (function () {
     ctx.strokeRect(bx + 12, 40, 226, 14);
   }
 
+  /**
+   * Boss calm bar: the boss name and BOSS_CALM_MAX hearts (filled = calmer).
+   * boss = { calm, max }. Shown under the radio box when it is open.
+   */
+  function drawBossBar(ctx, boss, y) {
+    const C = Game.config;
+    const w = 330, h = 44, x = (C.WIDTH - w) / 2;
+    Game.draw.panel(ctx, x, y, w, h, 'rgba(0,0,0,0.55)', '#ff7b1c', 3, 8);
+    Game.draw.text(ctx, Game.texts.bossName, x + 14, y + h / 2, { size: 8, baseline: 'middle', color: C.COLORS.yellow });
+    for (let i = 0; i < boss.max; i++) {
+      const hx = x + 160 + i * 34;
+      ctx.save();
+      if (i >= boss.calm) ctx.globalAlpha = 0.25;   // empty heart = still angry
+      Game.items.drawIcon(ctx, 'heart', hx, y + h / 2, 22);
+      ctx.restore();
+    }
+  }
+
   /** Ryder's radio box (below the top bar) with a short message. */
-  function drawRadio(ctx, text) {
+  function drawRadio(ctx, text, speaker) {
     const C = Game.config;
     const x = 230, y = 80, w = 500, h = 64;
     Game.draw.panel(ctx, x, y, w, h, 'rgba(29,43,83,0.92)', '#7fb2ff', 3, 10);
     // little radio screen with Ryder's face
     Game.draw.panel(ctx, x + 8, y + 8, 48, 48, '#bfe9ff', '#2c3e70', 2, 6);
+    if (speaker === 'timi') {
+      // Timi speaks (boss level): his whole picture in the little screen
+      Game.assets.drawImage(ctx, 'timi', x + 10, y + 10, 44, 44);
+      Game.draw.text(ctx, Game.texts.timiName, x + 66, y + 10, { size: 8, color: C.COLORS.yellow });
+      Game.draw.wrapText(ctx, text, x + 66, y + 28, w - 80, 14, { size: 8, color: C.COLORS.white });
+      return;
+    }
     const ryder = Game.assets.get('ryder');
     if (ryder) {
       // only the head: the top part of the 256x256 picture
@@ -89,13 +115,15 @@ Game.hud = (function () {
   return {
     /**
      * Draws the whole HUD.
-     * s = { player, lives, coins, eggs, totalEggs, hasBadge, levelNumber, timeLeft, training, radio }
+     * s = { player, lives, coins, eggs, totalEggs, hasBadge, levelNumber, timeLeft, training,
+     *       radio, radioSpeaker ('timi' or Ryder by default), boss ({ calm, max } in a boss fight) }
      */
     draw(ctx, s) {
       drawHeroPanel(ctx, s);
       drawLevelAndTime(ctx, s);
       drawAbility(ctx, s);
-      if (s.radio) drawRadio(ctx, s.radio);
+      if (s.radio) drawRadio(ctx, s.radio, s.radioSpeaker);
+      if (s.boss) drawBossBar(ctx, s.boss, s.radio ? 152 : 80);
       Game.draw.text(ctx, Game.texts.gameHint, Game.config.WIDTH / 2, Game.config.HEIGHT - 20,
         { size: 8, align: 'center', outlineWidth: 2 });
     }

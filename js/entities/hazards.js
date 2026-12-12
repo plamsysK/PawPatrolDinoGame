@@ -3,6 +3,7 @@
   Moving things in the level:
     MovingPlatform - a platform that slides left-right or up-down and carries the hero
     FallingRock    - a rock under the cave ceiling; shakes, falls, breaks, hangs again
+    FireJet        - a flame that shoots up from a vent (volcano); water puts it out
 
   Moving platforms are listed in the level definition (not in the map):
     movers: [{ col, row, w, dx, dy, speed }]
@@ -13,7 +14,7 @@
       speed    = pixels per second (default 90)
       wait     = seconds it stops at each end (default 1)
 
-  Falling rocks are placed in the map with the letter K.
+  Falling rocks are placed in the map with the letter K, fire jets with J.
 */
 
 Game.hazards = (function () {
@@ -64,7 +65,7 @@ Game.hazards = (function () {
   MovingPlatform.prototype.draw = function (ctx, cam) {
     const x = Math.round(this.x - cam.x);
     const y = Math.round(this.y - cam.y);
-    if (this.theme === 'cave') {
+    if (this.theme === 'cave' || this.theme === 'volcano') {
       // grey stone slab
       ctx.fillStyle = '#8a8a8a';
       ctx.fillRect(x, y, this.w, this.h);
@@ -185,5 +186,90 @@ Game.hazards = (function () {
     }
   };
 
-  return { MovingPlatform, FallingRock };
+  // ---------- Fire jet ----------
+
+  /**
+   * A flame that shoots up out of a vent block at (col,row), 2 blocks high.
+   * It repeats: off -> smoke (a warning) -> flame. Jets next to each other take turns.
+   * Marshall's water puts it out for FIRE_DOUSED_TIME seconds.
+   */
+  function FireJet(col, row) {
+    const C = Game.config;
+    this.col = col;
+    this.ventY = row * T();
+    // danger zone of the flame (a little thinner than the block, so it feels fair)
+    this.x = col * T() + 8;
+    this.w = T() - 16;
+    this.h = T() * 2;
+    this.y = this.ventY - this.h;
+    this.cycle = C.FIRE_OFF_TIME + C.FIRE_WARN_TIME + C.FIRE_ON_TIME;
+    this.time = (col * 0.9) % this.cycle;   // different start for every jet
+    this.doused = 0;                         // seconds left with the fire out
+  }
+
+  /** 'off', 'warn' (smoke) or 'on' (flame). */
+  FireJet.prototype.phase = function () {
+    const C = Game.config;
+    if (this.doused > 0) return 'off';
+    const t = this.time % this.cycle;
+    if (t < C.FIRE_OFF_TIME) return 'off';
+    if (t < C.FIRE_OFF_TIME + C.FIRE_WARN_TIME) return 'warn';
+    return 'on';
+  };
+
+  /** True while the flame can hurt the hero. */
+  FireJet.prototype.isDangerous = function () {
+    return this.phase() === 'on';
+  };
+
+  /** Marshall's water hits (x, y): puts the fire out if it is near the vent. Returns true on a hit. */
+  FireJet.prototype.douse = function (x, y) {
+    if (x < this.x - 6 || x > this.x + this.w + 6 || y < this.y || y > this.ventY + 8) return false;
+    const wasBurning = this.doused <= 0 && this.phase() !== 'off';
+    this.doused = Game.config.FIRE_DOUSED_TIME;
+    return wasBurning;
+  };
+
+  FireJet.prototype.update = function (dt) {
+    this.time += dt;
+    this.doused = Math.max(0, this.doused - dt);
+  };
+
+  FireJet.prototype.draw = function (ctx, cam, levelTime) {
+    const phase = this.phase();
+    const cx = this.x + this.w / 2 - cam.x;
+    const base = this.ventY - cam.y;
+    if (this.doused > 0) {
+      // a little white steam: the fire is out
+      ctx.fillStyle = 'rgba(230,230,230,0.6)';
+      for (let i = 0; i < 3; i++) {
+        const k = (levelTime * 0.8 + i / 3) % 1;
+        ctx.fillRect(cx - 6 + i * 4, base - 10 - k * 50, 8, 8);
+      }
+      return;
+    }
+    if (phase === 'warn') {
+      // grey smoke puffs: the flame is coming
+      ctx.fillStyle = 'rgba(90,80,80,0.75)';
+      for (let i = 0; i < 4; i++) {
+        const k = (levelTime * 2 + i / 4) % 1;
+        ctx.fillRect(cx - 8 + Math.sin(i * 2 + levelTime * 6) * 6, base - 8 - k * 40, 12, 10);
+      }
+    } else if (phase === 'on') {
+      // flickering flame: red outside, orange, yellow inside
+      const flick = Math.sin(levelTime * 30) * 4;
+      const layers = [['#e8430c', this.w / 2 + 6, this.h + flick], ['#ff9b1c', this.w / 2, this.h * 0.8 + flick], ['#ffe066', this.w / 4, this.h * 0.5]];
+      layers.forEach(([color, half, height]) => {
+        ctx.fillStyle = color;
+        ctx.beginPath();
+        ctx.moveTo(cx - half, base);
+        ctx.quadraticCurveTo(cx - half * 1.1, base - height * 0.5, cx, base - height);
+        ctx.quadraticCurveTo(cx + half * 1.1, base - height * 0.5, cx + half, base);
+        ctx.closePath();
+        ctx.fill();
+      });
+    }
+  };
+
+  return { MovingPlatform, FallingRock, FireJet };
 })();

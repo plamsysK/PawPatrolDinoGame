@@ -38,17 +38,18 @@ js/
   player.js          Player movement, jump, abilities
   effects.js         Particles, water drops, net, dino-call wave
   entities/
-    hazards.js       Moving platforms, falling rocks (thorns/lava/water are map blocks)
+    hazards.js       Moving platforms, falling rocks, fire jets (thorns/lava/water are map blocks)
     items.js         Paw coin, egg, badge (items + icons)
     helpers.js       Triceratops checkpoint, baby dino, Timi finish, end sign, Glachka hints, Humdinger scene
-    spinosaurus.js   Boss 1 (level 4)
+    boss.js          Boss 1: the grumpy Spinosaurus (level 4)
     humdinger.js     Boss 2 – final boss (level 5)
   levels/
     test.js          Training level (after choosing a pup; leads to level 1)
     level1.js        Level 1 Плажът (done)
     level2.js        Level 2 Джунглата (done)
     level3.js        Level 3 Пещерите (done)
-    level4.js, level5.js    Text maps + mission settings (Phases 5–6)
+    level4.js        Level 4 Вулканът + Spinosaurus arena (done)
+    level5.js        Text map + mission settings (Phase 6)
   screens/
     menu.js          Main menu (uses backgrounds/menu.jpg)
     select.js        Hero selection (5 cards with stats)
@@ -56,7 +57,7 @@ js/
     levels.js        Level select (unlocked levels + records)
     game.js          Gameplay: lives, timer, dangers, mission check, complete / game over panels
     pause.js, win.js, gameover.js
-  hud.js             Lives, coins, eggs, level, timer, Ryder radio box
+  hud.js             Lives, coins, eggs, level, timer, radio box (Ryder or Timi), boss calm bar
   save.js            Unlocked levels, records, last pup (sessionStorage + game version)
 ```
 
@@ -101,11 +102,13 @@ Every file starts with a header comment. Every function has a short comment.
 - [x] Glachka hints also in level 1; moving platforms stop 1 s at each end.
 - [x] Records (best score per level) shown on the level select.
 
-### Phase 5 – Level 4 and the grumpy Spinosaurus
-- [ ] Lava pools (Marshall's water turns them to stone for a few seconds), fire.
-- [ ] Spinosaurus boss: stomps (shockwave to jump over), charges, tail swipe.
-- [ ] Calm bar with 5 hits (jump on her back or use an ability).
-- [ ] Ending: she calms down; Timi explains Humdinger took her eggs.
+### Phase 5 – Level 4 and the grumpy Spinosaurus ✔ done
+- [x] Lava pools (Marshall's water turns them to stone for a few seconds), fire jets (water puts them out).
+- [x] Egg gate: all 12 eggs open the gate to the arena; the camera holds the arena in view.
+- [x] Spinosaurus boss: stomps (shockwave to jump over), charges (bumps the wall and gets dizzy), tail swipe.
+- [x] Calm bar with 5 hearts: jump on her back while she is dizzy, or hit her with Rubble's wrecking ball.
+      Water, net and dino call make her dizzy.
+- [x] Ending: she calms down; Timi explains Humdinger took her eggs (+1000 points).
 
 ### Phase 6 – Level 5 and Humdinger (final boss)
 - [ ] Chase section: Humdinger runs away with an egg bag and drops eggs.

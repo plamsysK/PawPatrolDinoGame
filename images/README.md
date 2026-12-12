@@ -28,7 +28,7 @@ If an image is missing, the game draws a simple placeholder instead.
 | helpers/baby-stego.png | Lost baby stegosaurus (level 3) |
 | helpers/triceratops.png | Triceratops – friendly checkpoint |
 | enemies/humdinger.png | Кмета Хъмдингър – final boss (as tall as Тими) |
-| enemies/spinosaurus.png | Grumpy Spinosaurus – boss of level 4 (512×512; in the game about 1.6× as tall as Тими) |
+| enemies/spinosaurus.png | Grumpy Spinosaurus – boss of level 4 (512×512, faces right; drawn 250 px in the game) |
 | backgrounds/menu.jpg | Main menu |
 
 The files in this folder (Cyrillic names) are the **originals**.

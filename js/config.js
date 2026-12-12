@@ -50,7 +50,7 @@ Game.config = {
   START_LIVES: 3,        // lives at the start of the game
   LEVEL_TIME: 300,       // seconds per level
   COINS_FOR_LIFE: 100,   // paw coins needed for an extra life
-  SCORE: { coin: 10, egg: 50, baby: 500, timeBonus: 5 }, // timeBonus = points per second left
+  SCORE: { coin: 10, egg: 50, baby: 500, boss: 1000, timeBonus: 5 }, // timeBonus = points per second left
   BADGE_SAFE_TIME: 1.5,  // seconds of safety after the badge saves you
   RADIO_TIME: 4.5,       // seconds Ryder's radio message stays on screen
 
@@ -59,6 +59,15 @@ Game.config = {
   ROCK_RESPAWN_TIME: 3,  // seconds until a fallen rock hangs again
   HINT_DISTANCE: 160,    // Glachka talks when the hero is this close (px)
   SCENE_TIME: 3.5,       // length of the Humdinger scene (seconds)
+
+  // ---- Volcano and the Spinosaurus (Phase 5) ----
+  FIRE_OFF_TIME: 1.6,    // fire jet: seconds off
+  FIRE_WARN_TIME: 0.7,   // fire jet: seconds of smoke before the flame
+  FIRE_ON_TIME: 1.2,     // fire jet: seconds of flame
+  FIRE_DOUSED_TIME: 4,   // seconds a fire jet stays out after Marshall's water
+  BOSS_CALM_MAX: 5,      // hearts to calm the Spinosaurus
+  BOSS_SAFE_TIME: 1.0,   // seconds after a calming hit when the next one does not count
+  BOSS_END_TIME: 5,      // seconds of Timi's talk after she calms down
 
   // Length of the fade between screens (seconds).
   FADE_TIME: 0.3,

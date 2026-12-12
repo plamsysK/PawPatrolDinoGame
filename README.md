@@ -67,8 +67,11 @@ The pup calms the grumpy Spinosaurus and finally catches Humdinger to bring ever
 ### Enemies and dangers / Опасности
 
 - **Лава** – lava pools. Jump over them (Маршал can cool them down).
-- **Огън и падащи камъни** – fire and falling rocks near the volcano.
-- **Спинозавърът** – the big grumpy Spinosaurus. Boss of level 4.
+- **Огън** – fire jets in the volcano: smoke first, then a flame. Маршал puts them out.
+- **Падащи камъни** – falling rocks in the caves. They shake before they fall.
+- **Спинозавърът** – the big grumpy Spinosaurus. Boss of level 4. She stomps, charges and swipes her tail.
+  When she bumps into the wall (or Маршал, Чейс or Рекс hits her with an ability) she gets dizzy:
+  jump on her back to fill a heart. Ръбъл's wrecking ball fills a heart at once. 5 hearts calm her down.
 - **Кмет Хъмдингър** – steals the eggs. The ultimate boss in level 5.
 
 > No robots in the game. The game is child‑friendly: no one gets hurt.
@@ -82,7 +85,7 @@ The pup calms the grumpy Spinosaurus and finally catches Humdinger to bring ever
 | 1 | **Плажът** | Gather 10 eggs, rescue the baby dino | Gaps, water |
 | 2 | **Джунглата** | Gather 15 eggs, rescue the baby compsognathus; Humdinger is seen stealing eggs | Thorn bushes, moving platforms |
 | 3 | **Пещерите** | Gather 15 hidden eggs, rescue the baby stegosaurus | Dark caves, falling rocks |
-| 4 | **Вулканът** | Gather 10 eggs and calm the grumpy Spinosaurus | Lava pools, fire |
+| 4 | **Вулканът** | Gather 12 eggs to open the gate, then calm the grumpy Spinosaurus | Lava pools, fire jets, the boss |
 | 5 | **Хъмдингър** | Chase and catch Humdinger, get all eggs back | Lava, his egg‑bag tricks |
 
 ## Features / Функции
@@ -96,7 +99,7 @@ The pup calms the grumpy Spinosaurus and finally catches Humdinger to bring ever
 - **Level select** with the best score (record) of every level.
 - **PAW Patrol badge** – a shield that saves you from one hit.
 - Checkpoints at the Triceratops.
-- Two boss fights: the Spinosaurus and Humdinger.
+- Two boss fights: the Spinosaurus (level 4, done) and Humdinger (level 5).
 - Progress (unlocked levels, records, last pup) is kept only while the browser tab is open.
   It is cleaned up when the tab or browser is closed, when the cache is cleared and when the game is updated.
 - No sound for now (planned for later).
